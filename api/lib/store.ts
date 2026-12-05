@@ -2,7 +2,8 @@
 //
 // Blob-backed JSON tables (see BUILD_SPEC.md "Data layer").
 //
-//   Per-visitor state:  db/v/<visitorId>/<table>.json
+//   Per-visitor state:  db/v/<visitorId>/<table>.json   (snapshot envelope)
+//                       db/v/<visitorId>/<table>/r/<ts36>-<rand8>.json (row chunks)
 //   Shared content:    db/content/{notes_pdfs,me_tests,me_questions}.json
 //   File blobs:        notes/<filename>  (the 16 notes PDFs)
 //                      upl-media/<stageId>/<file>  (pictures from uploads)
@@ -10,59 +11,89 @@
 // All storage access in the API goes through this module only.
 //
 // ---------------------------------------------------------------------------
-// TURSO / POSTGRES SWAP PATH
+// ROW-LOG DESIGN (rebuild, 2026-12-05) — replaces whole-table read-modify-write
 // ---------------------------------------------------------------------------
-// If the user later provides a Turso URL/token (or Vercel Postgres), swap
-// the data layer by replacing ONLY this module: keep the exported `Store`
-// interface (`getTable` / `putTable` / `getContent` / `putContent` /
-// `putBlob` / `getBlobUrl` / `deleteBlob` / `blobExists`) and the table
-// names/shapes below, and re-implement the backend against the SQL store
-// (one row per table, or one row per record — the callers only ever read
-// or write a whole table at a time, so a single JSON column per table is
-// the smallest faithful port). Nothing in `api/actions.ts` or
-// `api/seed.ts` may import `@vercel/blob`, `fs`, or any SQL client
-// directly; they only ever talk to a `Store`.
+// The original design stored each visitor table as ONE JSON blob and did
+// whole-table read-modify-write on every action. Vercel Blob overwrites
+// are eventually consistent: a read can return a pre-write version for
+// seconds and can regress across reads, so a read-modify-write based on a
+// stale snapshot silently drops the intervening rows — permanently.
+// Measured loss: 5 Made Easy answers saved 5 s apart -> 3/5 survived;
+// 100 answers saved rapidly -> 9-15/100. A write-verify poll helped
+// (4/5 and ~42/100) but cannot fix cross-edge lag.
+//
+// The durable fix: row blobs are IMMUTABLE and never overwritten. Every
+// mutation appends a new chunk blob with a unique key; no read is required
+// to write, so a write can never clobber another write.
+//
+//   chunk blob:  db/v/<visitorId>/<table>/r/<ts36>-<rand8>.json
+//                body { rows: [...] }  (at most 100 rows per chunk)
+//
+// A snapshot ENVELOPE lives at the old table key
+//   db/v/<visitorId>/<table>.json -> { v: 1, included: [chunkKeys...], data: <table> }
+// and is a pure read cache, never the sole copy. `included` lists exactly
+// the chunk keys actually merged into the snapshot, so a stale snapshot
+// read is harmless: chunks not in `included` are overlaid on top.
+// Legacy bare snapshots (no envelope, written by the old whole-table
+// store) are treated as { data: bare, included: [] } — existing live
+// data is the base, no migration moves or deletes anything.
+//
+//   getTable   = snapshot + overlay(chunks not in included), merged per table.
+//   appendRows = stamp ts, chunk (<=100), PUT each chunk, then verify each
+//                chunk key is visible via list() (bounded ~3s). The poll
+//                verifies LIST visibility, which is exactly what getTable
+//                depends on.
+//   Refresh the snapshot when the overlay exceeds ~200 rows (best-effort,
+//   inside getTable, failures ignored): write a new envelope with the
+//   merged data and included = old included + fetched chunk keys.
+//
+// Merge semantics (deterministic; overlay rows applied in ts order):
+//   card_marks, card_tags, progress_meta : op rows {k, v} (v null = delete)
+//   theory_read                         : set-add rows {k}
+//   daily_activity                      : {t:'add', day, f, id} set-add,
+//                                         {t:'rand', day, c} counter events
+//   attempt_outcomes, daily_marks       : full-row versions keyed by
+//     (day,cardId); tombstones {__del:1,...}
+//   me_attempts                         : full-row versions keyed by id;
+//                                         tombstones {__del:1,...}
+//   me_attempt_answers                  : full-row versions keyed by
+//     (attemptId,questionId); tombstones {__del:1,...} and
+//     {__delattempt:1, attemptId} (abandon)
+//   attempt_events, leave_events, uploaded_cards, uploaded_notes
+//                                         : pure append (each row distinct)
+//   doubt_messages                      : append, capped to last 40 by id;
+//                                         {__clear:1} resets the list
+//   uploaded_cards / uploaded_notes     : {__delfile: filename} removes
+//     rows with that filename seen so far (later re-uploads survive)
+//
+// Content tables (me_tests, me_questions, notes_pdfs) stay whole-table
+// via getContent/putContent: they are cold, seed-only, single-writer, so
+// read-modify-write there is safe. Blob file ops are unchanged.
+//
 // ---------------------------------------------------------------------------
+// TURSO / POSTGRES SWAP PATH (future step, not provisionable from here)
+// ---------------------------------------------------------------------------
+// If the user later provides a Turso URL/token (or Vercel Postgres —
+// marketplace install via the dashboard), swap the data layer by
+// replacing ONLY this module: keep the exported `Store` interface and
+// the table names/shapes below, and re-implement the backend against
+// the SQL store. Nothing in `api/actions.ts` or `api/seed.ts` may import
+// `@vercel/blob`, `fs`, or any SQL client directly; they only ever talk
+// to a `Store`. Turso needs an account signup and Vercel Postgres needs
+// a dashboard marketplace install — neither is provisionable from this
+// VM, and no credentials may be invented, so the row log above is the
+// fix that ships now.
 //
-// Concurrency caveat (by design, same as the source deck's SQLite
-// single-writer assumption): every write is read-modify-write of one
-// JSON object. Two concurrent requests for the same visitor can race and
-// the later write wins. In practice the client serialises its mutations
-// through React Query, and the only counter-style actions
-// (`recordRandom`, `recordLeave`, attempt events inside `setMark`) are
-// documented as NOT idempotent — if the server commits a write whose
-// response never reaches the device, an offline-queue replay can
-// double-count it (see `client/src/lib/offline.ts` in the source deck).
-// That caveat is preserved here, not fixed: do not "fix" it by making
-// those actions idempotent, or the daily meter / accuracy tracker will
-// under-count re-attempts.
-//
-// SEQUENTIAL-write hazard, found live 2026-12-05, PARTIALLY mitigated
-// below. Vercel Blob overwrites are eventually consistent — after a
-// `put` to an existing key, a `head`+fetch read can keep returning the
-// PREVIOUS version for several seconds (observed: >5 s, repeatedly), and
-// different reads can see different versions (the visible content can
-// even REGRESS: one probe's submit read saw 3/5 answers while a re-read
-// 15 s later saw 4/5). A read-modify-write that runs while the previous
-// write is still invisible therefore bases its write on a stale snapshot
-// and silently drops the intervening rows. Live probes proved it: 5 Made
-// Easy answers saved 5 s apart, 2 of the 5 selections permanently lost
-// pre-fix (submit read 3/5; still 3/5 on re-read 30 s later). The
-// write-verify poll in `writeJson` improves this (same probe: 4/5 in
-// three consecutive runs) but does NOT fix it — the poll only proves the
-// write is visible on the edge it read, while the NEXT action's read can
-// hit a different edge that still serves the old version (in all three
-// post-fix probes the 2nd save's row was the one lost). The durable fix
-// is to stop doing whole-table read-modify-write over Blob overwrites:
-// per-row blob keys for the hot tables, or the Turso/Postgres swap this
-// module already documents. Until then: a visitor answering one Made
-// Easy question every ~30–60 s is very likely fine; a fast user (a few
-// seconds per question, normal in a timed test) can silently lose
-// answers and get a wrong score, and Study marks share the exposure.
-//
-// Blob reads use `cache: 'no-store'` (no stale CDN reads after a write)
-// and `put` uses `addRandomSuffix: false, allowOverwrite: true,
-// cacheControlMaxAge: 0` so a table key always holds the latest value.
+// Residual limits of the row log (documented, not hidden):
+// - The `included` set grows with total chunks ever written (a few hundred
+//   KB at most over the ~55 days to the exam for a single user).
+// - Two writes in the same millisecond order by their random chunk-key
+//   suffix; in practice writes are separate HTTP round trips (>=10ms
+//   apart), and same-key ops inside one appendRows call stay in one chunk
+//   in array order.
+// - getTable lists all chunk keys under a table prefix on every read; the
+//   list grows with total chunks, so heavy tables get slower over time.
+//   The snapshot refresh keeps the OVERLAY small, not the list.
 
 export type VisitorTable =
   | "card_marks"
@@ -82,11 +113,11 @@ export type VisitorTable =
 
 export type ContentTable = "notes_pdfs" | "me_tests" | "me_questions";
 
-/** The 17 tables from the source schema (recon/data/schema.sql), as
- *  plain JSON. Keyed objects mirror the source table's primary key;
- *  arrays mirror append-only / auto-increment tables. `uploaded_cards`
- *  stores `frontImgs`/`backImgs` as native string arrays here (the
- *  source stored them as JSON-encoded strings in a TEXT column). */
+/** The 14 visitor tables, as plain JSON. Keyed objects mirror the source
+ *  table's primary key; arrays mirror append-only / auto-increment
+ *  tables. `uploaded_cards` stores `frontImgs`/`backImgs` as native
+ *  string arrays here (the source stored them as JSON-encoded strings
+ *  in a TEXT column). */
 export const TABLE_DEFAULTS: Record<VisitorTable, unknown> = {
   // Record<cardId, "got" | "shaky"> — all-time marks.
   card_marks: {},
@@ -104,7 +135,7 @@ export const TABLE_DEFAULTS: Record<VisitorTable, unknown> = {
   card_tags: {},
   // { id, day, atMs }[] — one row per registered leave.
   leave_events: [],
-  // Record<key, string> — KV prefs (theme_pref, rand_a, plan_start, ...).
+  // Record<key, string> — KV prefs (theme_pref, plan_start, ...).
   // All values are strings, exactly as in the source `progress_meta`.
   progress_meta: {},
   // { id, role: "u"|"a", text?, html? }[] — capped at the last 40.
@@ -130,6 +161,8 @@ export const CONTENT_DEFAULTS: Record<ContentTable, unknown> = {
 export interface StoreBackend {
   readJson(key: string): Promise<unknown | null>;
   writeJson(key: string, value: unknown): Promise<void>;
+  /** Blob keys under a prefix, lexicographic order. */
+  listKeys(prefix: string): Promise<string[]>;
   putBlob(key: string, data: Uint8Array, contentType: string): Promise<string>;
   getBlobUrl(key: string): Promise<string>;
   deleteBlob(key: string): Promise<void>;
@@ -137,8 +170,14 @@ export interface StoreBackend {
 }
 
 export interface Store extends StoreBackend {
+  /** Read a visitor table: snapshot envelope + overlay of chunks not yet
+   *  folded into the snapshot, merged deterministically per table. */
   getTable<T>(visitorId: string, table: VisitorTable): Promise<T>;
-  putTable(visitorId: string, table: VisitorTable, value: unknown): Promise<void>;
+  /** Append rows to a visitor table. Rows are stamped with `ts` (ms) if
+   *  absent, written as new immutable chunk blobs (<=100 rows each), and
+   *  each chunk key is verified visible via list() before returning.
+   *  Never overwrites, never reads. */
+  appendRows(visitorId: string, table: VisitorTable, rows: any[]): Promise<void>;
   getContent<T>(name: ContentTable): Promise<T>;
   putContent(name: ContentTable, value: unknown): Promise<void>;
 }
@@ -151,21 +190,294 @@ function contentKey(name: ContentTable): string {
   return `db/content/${name}.json`;
 }
 
+function chunkPrefix(visitorId: string, table: VisitorTable): string {
+  return `db/v/${visitorId}/${table}/r/`;
+}
+
 function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const RAND_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
+function newChunkKey(visitorId: string, table: VisitorTable): string {
+  const ts36 = Date.now().toString(36);
+  let rand = "";
+  for (let i = 0; i < 8; i++) rand += RAND_CHARS[Math.floor(Math.random() * RAND_CHARS.length)];
+  return `${chunkPrefix(visitorId, table)}${ts36}-${rand}.json`;
+}
+
+// --- snapshot envelope -------------------------------------------------
+
+interface Envelope {
+  v: 1;
+  included: string[];
+  data: any;
+}
+
+function parseEnvelope(raw: unknown, table: VisitorTable): Envelope {
+  if (
+    raw &&
+    typeof raw === "object" &&
+    (raw as any).v === 1 &&
+    Array.isArray((raw as any).included) &&
+    "data" in (raw as any)
+  ) {
+    return { v: 1, included: (raw as any).included as string[], data: (raw as any).data ?? clone(TABLE_DEFAULTS[table]) };
+  }
+  // Legacy bare snapshot (written by the old whole-table store): the data
+  // is the base, and no chunks are folded into it yet.
+  if (raw !== null && raw !== undefined) return { v: 1, included: [], data: raw };
+  return { v: 1, included: [], data: clone(TABLE_DEFAULTS[table]) };
+}
+
+// --- per-table merge -----------------------------------------------------
+
+type Row = Record<string, any>;
+
+function keyedUpsert<T extends Row>(base: T[], rows: Row[], keyFn: (r: Row) => string): T[] {
+  const map = new Map<string, T>();
+  for (const b of base) map.set(keyFn(b), b);
+  for (const r of rows) {
+    if (r.__del) {
+      map.delete(keyFn(r));
+      continue;
+    }
+    map.set(keyFn(r), r as T);
+  }
+  return [...map.values()];
+}
+
+function mergeTable(table: VisitorTable, base: any, overlayRows: Row[]): any {
+  switch (table) {
+    case "card_marks":
+    case "card_tags":
+    case "progress_meta": {
+      const out: Record<string, any> = { ...(base ?? {}) };
+      for (const r of overlayRows) {
+        if (r.v === null || r.v === undefined) delete out[r.k];
+        else out[r.k] = r.v;
+      }
+      return out;
+    }
+    case "theory_read": {
+      // Card ids are numbers; preserve the base's types and dedupe
+      // across string/number representations of the same id.
+      const seen = new Set<string>();
+      const out: any[] = [];
+      const push = (v: any) => {
+        const k = String(v);
+        if (!seen.has(k)) {
+          seen.add(k);
+          out.push(v);
+        }
+      };
+      if (Array.isArray(base)) for (const v of base) push(v);
+      for (const r of overlayRows) push(r.k);
+      return out;
+    }
+    case "daily_activity": {
+      // Row shape (see actions.ts DailyRow): { day, theoryIds,
+      // questionIds, randAnswered, randCorrect }. The `day` field on
+      // each row is read by readProgress (recentDays, passDays).
+      const out: Record<string, any> = JSON.parse(JSON.stringify(base ?? {}));
+      const ensure = (day: string) => {
+        if (!out[day]) out[day] = { day, theoryIds: [], questionIds: [], randAnswered: 0, randCorrect: 0 };
+        const d = out[day];
+        if (typeof d.day !== "string") d.day = day;
+        if (!Array.isArray(d.theoryIds)) d.theoryIds = [];
+        if (!Array.isArray(d.questionIds)) d.questionIds = [];
+        if (typeof d.randAnswered !== "number") d.randAnswered = 0;
+        if (typeof d.randCorrect !== "number") d.randCorrect = 0;
+        return d;
+      };
+      for (const r of overlayRows) {
+        if (r.t === "add") {
+          const d = ensure(r.day);
+          const arr = r.f === "theoryIds" ? d.theoryIds : d.questionIds;
+          if (!arr.includes(r.id)) arr.push(r.id);
+        } else if (r.t === "rand") {
+          const d = ensure(r.day);
+          d.randAnswered += 1;
+          d.randCorrect += r.c ? 1 : 0;
+        }
+      }
+      return out;
+    }
+    case "daily_marks":
+      return keyedUpsert(Array.isArray(base) ? base : [], overlayRows, (r) => `${r.day}|${r.cardId}`);
+    case "attempt_outcomes":
+      return keyedUpsert(Array.isArray(base) ? base : [], overlayRows, (r) => `${r.day}|${r.cardId}`);
+    case "me_attempts":
+      return keyedUpsert(Array.isArray(base) ? base : [], overlayRows, (r) => String(r.id));
+    case "me_attempt_answers": {
+      const map = new Map<string, Row>();
+      for (const b of Array.isArray(base) ? base : []) map.set(`${b.attemptId}|${b.questionId}`, b);
+      for (const r of overlayRows) {
+        if (r.__delattempt) {
+          for (const k of [...map.keys()]) if (k.startsWith(`${r.attemptId}|`)) map.delete(k);
+          continue;
+        }
+        if (r.__del) {
+          map.delete(`${r.attemptId}|${r.questionId}`);
+          continue;
+        }
+        map.set(`${r.attemptId}|${r.questionId}`, r);
+      }
+      return [...map.values()];
+    }
+    case "attempt_events":
+    case "leave_events":
+      return [...(Array.isArray(base) ? base : []), ...overlayRows];
+    case "doubt_messages": {
+      let out: Row[] = Array.isArray(base) ? [...base] : [];
+      for (const r of overlayRows) {
+        if (r.__clear) {
+          out = [];
+          continue;
+        }
+        out.push(r);
+      }
+      // Cap to the last 40 by id (ids are Date.now() ms, ascending).
+      return out.length > 40 ? out.slice(-40) : out;
+    }
+    case "uploaded_cards":
+    case "uploaded_notes": {
+      let out: Row[] = Array.isArray(base) ? [...base] : [];
+      for (const r of overlayRows) {
+        if (r.__delfile) {
+          // Rows carry the file as `sourceFile`.
+          out = out.filter((x) => x.sourceFile !== r.__delfile);
+          continue;
+        }
+        out.push(r);
+      }
+      return out;
+    }
+    default:
+      return base;
+  }
+}
+
+// --- store -------------------------------------------------------------------
+
+const CHUNK_ROWS = 100;
+const REFRESH_OVERLAY_ROWS = 200;
+const VERIFY_TIMEOUT_MS = 3000;
+const VERIFY_INTERVAL_MS = 150;
+const FETCH_CONCURRENCY = 25;
+const PUT_CONCURRENCY = 10;
+
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let idx = 0;
+  async function worker() {
+    while (idx < items.length) {
+      const i = idx++;
+      results[i] = await fn(items[i]);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  return results;
+}
+
 function makeStore(backend: StoreBackend): Store {
+  async function fetchChunkRows(key: string): Promise<Row[]> {
+    const body = await backend.readJson(key);
+    if (!body || typeof body !== "object" || !Array.isArray((body as any).rows)) return [];
+    return (body as any).rows as Row[];
+  }
+
+  // Snapshot refreshes for one table must not run concurrently: two
+  // simultaneous envelope writes to the same key can interleave (the
+  // file backend's writeFile is not atomic) and leave a torn envelope
+  // whose `included` and `data` disagree. Chain them per table so the
+  // newest refresh always wins; each chain link is self-consistent
+  // (its `included` exactly matches its `data`), so even a refresh
+  // that lands late is harmless — the overlay covers the rest.
+  const refreshChains = new Map<string, Promise<void>>();
+  function refreshSnapshot(visitorId: string, table: VisitorTable, snapKey: string, included: string[], data: any): void {
+    const chainKey = `${visitorId}/${table}`;
+    const prev = refreshChains.get(chainKey) ?? Promise.resolve();
+    const next = prev
+      .then(() => backend.writeJson(snapKey, { v: 1, included, data }))
+      .catch(() => {});
+    refreshChains.set(chainKey, next);
+    next.finally(() => {
+      if (refreshChains.get(chainKey) === next) refreshChains.delete(chainKey);
+    });
+  }
+
   return {
     ...backend,
     async getTable<T>(visitorId: string, table: VisitorTable): Promise<T> {
-      const raw = await backend.readJson(tableKey(visitorId, table));
-      if (raw == null) return clone(TABLE_DEFAULTS[table]) as T;
-      return raw as T;
+      const snapKey = tableKey(visitorId, table);
+      const [raw, chunkKeys] = await Promise.all([
+        backend.readJson(snapKey),
+        backend.listKeys(chunkPrefix(visitorId, table)),
+      ]);
+      const env = parseEnvelope(raw, table);
+      const included = new Set(env.included);
+      const overlayKeys = chunkKeys.filter((k) => !included.has(k));
+      let overlayRows: Row[] = [];
+      if (overlayKeys.length > 0) {
+        const chunks = await mapLimit(overlayKeys, FETCH_CONCURRENCY, fetchChunkRows);
+        const stamped: { row: Row; key: string; idx: number }[] = [];
+        chunks.forEach((rows, ci) => {
+          rows.forEach((row, ri) => stamped.push({ row, key: overlayKeys[ci], idx: ri }));
+        });
+        stamped.sort((a, b) => {
+          const ta = typeof a.row.ts === "number" ? a.row.ts : 0;
+          const tb = typeof b.row.ts === "number" ? b.row.ts : 0;
+          if (ta !== tb) return ta - tb;
+          if (a.key !== b.key) return a.key < b.key ? -1 : 1;
+          return a.idx - b.idx;
+        });
+        overlayRows = stamped.map((s) => s.row);
+      }
+      const merged = mergeTable(table, env.data, overlayRows);
+      // Best-effort snapshot refresh: fold a large overlay into the
+      // envelope so future reads stay cheap. Serialized per table
+      // (see refreshSnapshot) and failures ignored — the chunks remain
+      // the source of truth.
+      if (overlayRows.length > REFRESH_OVERLAY_ROWS) {
+        refreshSnapshot(visitorId, table, snapKey, [...env.included, ...overlayKeys], merged);
+      }
+      return merged as T;
     },
-    async putTable(visitorId: string, table: VisitorTable, value: unknown): Promise<void> {
-      await backend.writeJson(tableKey(visitorId, table), value);
+
+    async appendRows(visitorId: string, table: VisitorTable, rows: any[]): Promise<void> {
+      if (!rows || rows.length === 0) return;
+      const now = Date.now();
+      const stamped = rows.map((r) => ({ ...r, ts: typeof r.ts === "number" ? r.ts : now }));
+      const chunks: Row[][] = [];
+      for (let i = 0; i < stamped.length; i += CHUNK_ROWS) chunks.push(stamped.slice(i, i + CHUNK_ROWS));
+      const keys = chunks.map(() => newChunkKey(visitorId, table));
+      await mapLimit(
+        chunks.map((c, i) => ({ chunk: c, key: keys[i] })),
+        PUT_CONCURRENCY,
+        async ({ chunk, key }) => {
+          await backend.writeJson(key, { rows: chunk });
+        },
+      );
+      // Write-verify: poll list() until every chunk key is visible. This
+      // verifies the exact visibility getTable depends on (the list under
+      // the row prefix). Bounded so a slow edge cannot hang the request.
+      // If a key is still not listable after the bound, the write itself
+      // succeeded (the PUT returned) and the chunk will surface on the
+      // next read; do not fail the action for it.
+      const deadline = Date.now() + VERIFY_TIMEOUT_MS;
+      const pending = new Set(keys);
+      while (pending.size > 0 && Date.now() < deadline) {
+        for (const key of [...pending]) {
+          const found = await backend.listKeys(key);
+          if (found.includes(key)) pending.delete(key);
+        }
+        if (pending.size > 0) await sleep(VERIFY_INTERVAL_MS);
+      }
     },
+
     async getContent<T>(name: ContentTable): Promise<T> {
       const raw = await backend.readJson(contentKey(name));
       if (raw == null) return clone(CONTENT_DEFAULTS[name]) as T;
@@ -205,27 +517,17 @@ export function createBlobStore(): Store {
         cacheControlMaxAge: 0,
         contentType: "application/json",
       });
-      // Write-verify: Blob overwrites are eventually consistent, so a
-      // read issued right after this put can still return the previous
-      // version for seconds. The next read-modify-write would then base
-      // its write on a stale snapshot and silently drop this write's
-      // rows (proved live: 2 of 5 Made Easy answers lost at 5 s gaps).
-      // Poll the same read path until the fresh value is visible (or
-      // the budget expires). This IMPROVES sequential-write safety
-      // (same probe: 4/5 instead of 3/5) but does not guarantee it —
-      // reads can hit a different edge that still serves the old
-      // version, so a later read can still regress. Bounded at 5 s so
-      // the action stays well inside the function timeout; the common
-      // case converges on the first poll (~100 ms). See the header
-      // comment for the durable fix (per-row keys or a SQL store).
-      const want = JSON.stringify(value);
-      const deadline = Date.now() + 5000;
-      for (;;) {
-        const seen = await backend.readJson(key);
-        if (seen !== null && JSON.stringify(seen) === want) return;
-        if (Date.now() >= deadline) return;
-        await new Promise((r) => setTimeout(r, 400));
-      }
+    },
+    async listKeys(prefix: string): Promise<string[]> {
+      const { list } = await import("@vercel/blob");
+      const keys: string[] = [];
+      let cursor: string | undefined;
+      do {
+        const page: any = await list({ prefix, limit: 1000, cursor });
+        for (const b of page.blobs ?? []) keys.push(b.pathname);
+        cursor = page.hasMore ? page.cursor : undefined;
+      } while (cursor);
+      return keys.sort();
     },
     async putBlob(key: string, data: Uint8Array, contentType: string): Promise<string> {
       const { put } = await import("@vercel/blob");
@@ -281,7 +583,44 @@ export function createFileStore(root: string): Store {
       const path = await import("node:path");
       const file = path.join(root, key);
       await fs.mkdir(path.dirname(file), { recursive: true });
-      await fs.writeFile(file, JSON.stringify(value), "utf8");
+      // Atomic write: a reader must never see a half-written file
+      // (a concurrent snapshot refresh writes the same key). The temp
+      // file lives outside every table prefix so listKeys can never
+      // see it and double-count its rows.
+      const tmpDir = path.join(root, ".tmp");
+      await fs.mkdir(tmpDir, { recursive: true });
+      const tmp = path.join(tmpDir, `${process.pid}-${Math.random().toString(36).slice(2)}.json`);
+      await fs.writeFile(tmp, JSON.stringify(value), "utf8");
+      await fs.rename(tmp, file);
+    },
+    async listKeys(prefix: string): Promise<string[]> {
+      const fs = await import("node:fs/promises");
+      const path = await import("node:path");
+      const target = path.join(root, prefix);
+      // The write-verify poll lists by exact chunk key (a file, not a
+      // directory): answer it directly instead of walking.
+      try {
+        const st = await fs.stat(target);
+        if (st.isFile()) return [prefix];
+      } catch {
+        // Not a file — fall through to the directory walk.
+      }
+      const out: string[] = [];
+      async function walk(dir: string): Promise<void> {
+        let entries: any[] = [];
+        try {
+          entries = await fs.readdir(dir, { withFileTypes: true });
+        } catch {
+          return;
+        }
+        for (const e of entries) {
+          const full = path.join(dir, e.name);
+          if (e.isDirectory()) await walk(full);
+          else out.push(path.relative(root, full).split(path.sep).join("/"));
+        }
+      }
+      await walk(path.join(root, prefix));
+      return out.filter((k) => k.startsWith(prefix)).sort();
     },
     async putBlob(key: string, data: Uint8Array, contentType: string): Promise<string> {
       void contentType;

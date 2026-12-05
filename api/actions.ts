@@ -123,15 +123,16 @@ async function readMeta(ctx: ActionContext): Promise<Meta> {
 }
 
 async function writeMeta(ctx: ActionContext, key: string, value: string): Promise<void> {
-  const meta = await readMeta(ctx);
-  meta[key] = value;
-  await ctx.store.putTable(ctx.visitorId, "progress_meta", meta);
+  // Row append, no read: a meta op row can never clobber another write.
+  await ctx.store.appendRows(ctx.visitorId, "progress_meta", [{ k: key, v: value }]);
 }
 
 async function writeMetas(ctx: ActionContext, pairs: [string, string][]): Promise<void> {
-  const meta = await readMeta(ctx);
-  for (const [k, v] of pairs) meta[k] = v;
-  await ctx.store.putTable(ctx.visitorId, "progress_meta", meta);
+  await ctx.store.appendRows(
+    ctx.visitorId,
+    "progress_meta",
+    pairs.map(([k, v]) => ({ k, v })),
+  );
 }
 
 /* ================= calendar helpers (UTC, as in the source) ================= */
@@ -191,21 +192,14 @@ interface DailyRow {
 
 type DailyActivity = Record<string, DailyRow>;
 
-function emptyDaily(day: string): DailyRow {
-  return { day, theoryIds: [], questionIds: [], randAnswered: 0, randCorrect: 0 };
-}
-
 async function dailyAdd(
   ctx: ActionContext,
   day: string,
   field: "theoryIds" | "questionIds",
   cardId: number,
 ): Promise<void> {
-  const activity = await ctx.store.getTable<DailyActivity>(ctx.visitorId, "daily_activity");
-  const row = activity[day] ?? emptyDaily(day);
-  if (!row[field].includes(cardId)) row[field].push(cardId);
-  activity[day] = row;
-  await ctx.store.putTable(ctx.visitorId, "daily_activity", activity);
+  // Set-add op row; the merge dedupes ids, so no read is needed.
+  await ctx.store.appendRows(ctx.visitorId, "daily_activity", [{ t: "add", day, f: field, id: cardId }]);
 }
 
 function parseIds(v: unknown): number[] {
@@ -390,10 +384,20 @@ async function readProgress(ctx: ActionContext, today: string): Promise<Record<s
   return {
     marks,
     theoryRead: [...readRows],
-    rand: {
-      a: Number(meta["rand_a"] ?? 0) || 0,
-      c: Number(meta["rand_c"] ?? 0) || 0,
-    },
+    rand: (() => {
+      // All-time Random totals are derived from the attempt-event log
+      // (recordRandom appends exactly one "random" event per call), not
+      // from meta counters, so a counter can never be lost to a stale
+      // read. Exactly equivalent to the old rand_a/rand_c counters,
+      // including the offline-replay double-count behaviour.
+      let a = 0;
+      let c = 0;
+      for (const e of eventsByDayRandom.values()) {
+        a += e.a;
+        c += e.c;
+      }
+      return { a, c };
+    })(),
     today: {
       day: today,
       theoryIds: daily ? parseIds(daily.theoryIds) : [],
@@ -613,9 +617,7 @@ const handlers: Record<string, Handler> = {
 
   async recordLeave(ctx, args) {
     const day = reqDay(args, "day");
-    const rows = await ctx.store.getTable<LeaveEventRow[]>(ctx.visitorId, "leave_events");
-    rows.push({ id: nextId(rows), day, atMs: Date.now() });
-    await ctx.store.putTable(ctx.visitorId, "leave_events", rows);
+    await ctx.store.appendRows(ctx.visitorId, "leave_events", [{ id: Date.now(), day, atMs: Date.now() }]);
     return readLeaves(ctx, day);
   },
 
@@ -644,53 +646,44 @@ const handlers: Record<string, Handler> = {
     const isTheory = reqBool(args, "isTheory");
     const attempt = args["attempt"] === true;
 
-    const marks = await ctx.store.getTable<Record<string, Mark>>(ctx.visitorId, "card_marks");
-    let dailyMarks = await ctx.store.getTable<DailyMarkRow[]>(ctx.visitorId, "daily_marks");
+    // All writes are row appends (see store.ts): no read-modify-write,
+    // so rapid successive marks cannot lose each other.
+    const markOps: any[] = [];
+    const dailyMarkRows: any[] = [];
+    const activityOps: any[] = [];
+    const outcomeRows: any[] = [];
+    const eventRows: any[] = [];
+    const theoryRows: any[] = [];
     if (mark === null) {
-      delete marks[String(cardId)];
-      dailyMarks = dailyMarks.filter((r) => !(r.day === day && r.cardId === cardId));
-      if (attempt) {
-        const outcomes = await ctx.store.getTable<AttemptOutcomeRow[]>(ctx.visitorId, "attempt_outcomes");
-        await ctx.store.putTable(
-          ctx.visitorId,
-          "attempt_outcomes",
-          outcomes.filter((r) => !(r.day === day && r.cardId === cardId)),
-        );
-      }
+      markOps.push({ k: String(cardId), v: null });
+      dailyMarkRows.push({ day, cardId, __del: 1 });
+      if (attempt) outcomeRows.push({ day, cardId, __del: 1 });
     } else {
-      marks[String(cardId)] = mark;
-      const existing = dailyMarks.find((r) => r.day === day && r.cardId === cardId);
-      if (existing) existing.mark = mark;
-      else dailyMarks.push({ day, cardId, mark });
+      markOps.push({ k: String(cardId), v: mark });
+      dailyMarkRows.push({ day, cardId, mark });
       if (isTheory) {
-        const read = await ctx.store.getTable<number[]>(ctx.visitorId, "theory_read");
-        if (!read.includes(cardId)) {
-          read.push(cardId);
-          await ctx.store.putTable(ctx.visitorId, "theory_read", read);
-        }
-        await dailyAdd(ctx, day, "theoryIds", cardId);
+        theoryRows.push({ k: cardId });
+        activityOps.push({ t: "add", day, f: "theoryIds", id: cardId });
       } else {
-        await dailyAdd(ctx, day, "questionIds", cardId);
+        activityOps.push({ t: "add", day, f: "questionIds", id: cardId });
       }
       if (attempt) {
         const correct = mark === "got" ? 1 : 0;
-        const outcomes = await ctx.store.getTable<AttemptOutcomeRow[]>(ctx.visitorId, "attempt_outcomes");
-        const oc = outcomes.find((r) => r.day === day && r.cardId === cardId);
-        if (oc) oc.correct = correct;
-        else outcomes.push({ day, cardId, correct });
-        await ctx.store.putTable(ctx.visitorId, "attempt_outcomes", outcomes);
+        outcomeRows.push({ day, cardId, correct });
         // Every individual attempt also lands in the append-only log
         // the accuracy tracker reads, so re-attempting the same card
         // the same day counts again there (the outcome row above
         // still keeps only the latest verdict for the daily meter).
         // Counter-style: NOT idempotent (see store.ts caveat).
-        const events = await ctx.store.getTable<AttemptEventRow[]>(ctx.visitorId, "attempt_events");
-        events.push({ id: nextId(events), day, kind: "pyq", correct });
-        await ctx.store.putTable(ctx.visitorId, "attempt_events", events);
+        eventRows.push({ id: Date.now(), day, kind: "pyq", correct });
       }
     }
-    await ctx.store.putTable(ctx.visitorId, "card_marks", marks);
-    await ctx.store.putTable(ctx.visitorId, "daily_marks", dailyMarks);
+    await ctx.store.appendRows(ctx.visitorId, "card_marks", markOps);
+    await ctx.store.appendRows(ctx.visitorId, "daily_marks", dailyMarkRows);
+    if (theoryRows.length > 0) await ctx.store.appendRows(ctx.visitorId, "theory_read", theoryRows);
+    if (activityOps.length > 0) await ctx.store.appendRows(ctx.visitorId, "daily_activity", activityOps);
+    if (outcomeRows.length > 0) await ctx.store.appendRows(ctx.visitorId, "attempt_outcomes", outcomeRows);
+    if (eventRows.length > 0) await ctx.store.appendRows(ctx.visitorId, "attempt_events", eventRows);
     return { ok: true };
   },
 
@@ -700,47 +693,32 @@ const handlers: Record<string, Handler> = {
     if (subjRaw !== null && (typeof subjRaw !== "string" || !(SUBJ_KEYS as readonly string[]).includes(subjRaw))) {
       fail("subj must be a subject key or null");
     }
-    const tags = await ctx.store.getTable<Record<string, string>>(ctx.visitorId, "card_tags");
-    if (subjRaw === null) delete tags[String(cardId)];
-    else tags[String(cardId)] = subjRaw as string;
-    await ctx.store.putTable(ctx.visitorId, "card_tags", tags);
+    await ctx.store.appendRows(ctx.visitorId, "card_tags", [
+      { k: String(cardId), v: subjRaw === null ? null : (subjRaw as string) },
+    ]);
     return { ok: true };
   },
 
   async markTheoryRead(ctx, args) {
     const cardId = reqInt(args, "cardId", 0, 10_000_000);
     const day = reqDay(args, "day");
-    const read = await ctx.store.getTable<number[]>(ctx.visitorId, "theory_read");
-    if (!read.includes(cardId)) {
-      read.push(cardId);
-      await ctx.store.putTable(ctx.visitorId, "theory_read", read);
-    }
+    await ctx.store.appendRows(ctx.visitorId, "theory_read", [{ k: cardId }]);
     await dailyAdd(ctx, day, "theoryIds", cardId);
     return { ok: true };
   },
 
   async recordRandom(ctx, args) {
     // Counter-style (NOT idempotent — see store.ts caveat): each call
-    // increments the totals once. An offline-queue replay of a call
-    // the server already committed double-counts it.
+    // appends one attempt event and one daily counter row. An
+    // offline-queue replay of a call the server already committed
+    // double-counts it. All-time totals are derived from the event log
+    // in readProgress, so no meta counter can be lost to a stale read.
     const correct = reqBool(args, "correct");
     const day = reqDay(args, "day");
-    const meta = await readMeta(ctx);
-    const a = (Number(meta["rand_a"] ?? 0) || 0) + 1;
-    const c = (Number(meta["rand_c"] ?? 0) || 0) + (correct ? 1 : 0);
-    const activity = await ctx.store.getTable<DailyActivity>(ctx.visitorId, "daily_activity");
-    const row = activity[day] ?? emptyDaily(day);
-    row.randAnswered += 1;
-    row.randCorrect += correct ? 1 : 0;
-    activity[day] = row;
-    await ctx.store.putTable(ctx.visitorId, "daily_activity", activity);
-    await writeMetas(ctx, [
-      ["rand_a", String(a)],
-      ["rand_c", String(c)],
+    await ctx.store.appendRows(ctx.visitorId, "attempt_events", [
+      { id: Date.now(), day, kind: "random", correct: correct ? 1 : 0 },
     ]);
-    const events = await ctx.store.getTable<AttemptEventRow[]>(ctx.visitorId, "attempt_events");
-    events.push({ id: nextId(events), day, kind: "random", correct: correct ? 1 : 0 });
-    await ctx.store.putTable(ctx.visitorId, "attempt_events", events);
+    await ctx.store.appendRows(ctx.visitorId, "daily_activity", [{ t: "rand", day, c: correct ? 1 : 0 }]);
     return { ok: true };
   },
 
@@ -749,15 +727,18 @@ const handlers: Record<string, Handler> = {
   async saveDoubtTurn(ctx, args) {
     const userText = reqStr(args, "userText", 2000);
     const answerHtml = reqStr(args, "answerHtml", 200000);
-    const rows = await ctx.store.getTable<DoubtRow[]>(ctx.visitorId, "doubt_messages");
-    rows.push({ id: nextId(rows), role: "u", text: userText });
-    rows.push({ id: nextId(rows), role: "a", html: answerHtml });
-    await ctx.store.putTable(ctx.visitorId, "doubt_messages", rows.slice(-40));
+    // Ids are Date.now() ms; the merge caps the list at the last 40 on
+    // read, so no read is needed here.
+    const now = Date.now();
+    await ctx.store.appendRows(ctx.visitorId, "doubt_messages", [
+      { id: now, role: "u", text: userText },
+      { id: now + 1, role: "a", html: answerHtml },
+    ]);
     return { ok: true };
   },
 
   async clearDoubts(ctx) {
-    await ctx.store.putTable(ctx.visitorId, "doubt_messages", []);
+    await ctx.store.appendRows(ctx.visitorId, "doubt_messages", [{ __clear: 1 }]);
     return { ok: true };
   },
 
@@ -1067,8 +1048,9 @@ const handlers: Record<string, Handler> = {
     }
     const cardRows = await ctx.store.getTable<UploadedCardRow[]>(ctx.visitorId, "uploaded_cards");
     let id = nextId(cardRows);
+    const newCardRows: UploadedCardRow[] = [];
     for (const c of cards) {
-      cardRows.push({
+      newCardRows.push({
         id: id++,
         kind: c.kind,
         front: c.front,
@@ -1081,14 +1063,17 @@ const handlers: Record<string, Handler> = {
         backImgs: toKeys(c.backImgs),
       });
     }
-    await ctx.store.putTable(ctx.visitorId, "uploaded_cards", cardRows);
+    // Pure-append merge: the read above only allocates ids; even a
+    // stale read cannot lose rows (duplicate ids are harmless here).
+    await ctx.store.appendRows(ctx.visitorId, "uploaded_cards", newCardRows);
     if (notes.length) {
       const noteRows = await ctx.store.getTable<UploadedNoteRow[]>(ctx.visitorId, "uploaded_notes");
       let nid = nextId(noteRows);
+      const newNoteRows: UploadedNoteRow[] = [];
       for (const n of notes) {
-        noteRows.push({ id: nid++, sourceFile: filename, subj: n.subj, heading: n.heading, body: n.body });
+        newNoteRows.push({ id: nid++, sourceFile: filename, subj: n.subj, heading: n.heading, body: n.body });
       }
-      await ctx.store.putTable(ctx.visitorId, "uploaded_notes", noteRows);
+      await ctx.store.appendRows(ctx.visitorId, "uploaded_notes", newNoteRows);
     }
     if (stageId) {
       await discardStaged(stageId).catch(() => undefined);
@@ -1156,20 +1141,10 @@ const handlers: Record<string, Handler> = {
     const blobKeys = cardRows
       .filter((r) => r.sourceFile === filename)
       .flatMap((r) => [...parseBlobKeys(r.frontImgs), ...parseBlobKeys(r.backImgs)]);
-    await ctx.store.putTable(
-      ctx.visitorId,
-      "uploaded_cards",
-      cardRows.filter((r) => r.sourceFile !== filename),
-    );
-    const noteRows = await ctx.store.getTable<{ id: number; sourceFile: string }[]>(
-      ctx.visitorId,
-      "uploaded_notes",
-    );
-    await ctx.store.putTable(
-      ctx.visitorId,
-      "uploaded_notes",
-      noteRows.filter((r) => r.sourceFile !== filename),
-    );
+    // A delete marker removes every row with this sourceFile seen so
+    // far; rows appended later (a re-upload) survive.
+    await ctx.store.appendRows(ctx.visitorId, "uploaded_cards", [{ __delfile: filename }]);
+    await ctx.store.appendRows(ctx.visitorId, "uploaded_notes", [{ __delfile: filename }]);
     for (const k of blobKeys) {
       await ctx.store.deleteBlob(k).catch(() => undefined);
     }
@@ -1289,28 +1264,32 @@ Object.assign(handlers, {
     const durationSecs = Math.round((test.durationMins * 60 * picked.length) / test.totalQuestions);
     const attempts = await ctx.store.getTable<MeAttemptRow[]>(ctx.visitorId, "me_attempts");
     const attemptId = nextId(attempts);
-    attempts.push({
-      id: attemptId,
-      testId: test.id,
-      mode,
-      questionCount: picked.length,
-      durationSecs,
-      status: "in_progress",
-      startedAt: Date.now(),
-      submittedAt: null,
-      score: null,
-      correctCount: null,
-      incorrectCount: null,
-      skippedCount: null,
-      timeUsedSecs: null,
-    });
-    await ctx.store.putTable(ctx.visitorId, "me_attempts", attempts);
+    await ctx.store.appendRows(ctx.visitorId, "me_attempts", [
+      {
+        id: attemptId,
+        testId: test.id,
+        mode,
+        questionCount: picked.length,
+        durationSecs,
+        status: "in_progress",
+        startedAt: Date.now(),
+        submittedAt: null,
+        score: null,
+        correctCount: null,
+        incorrectCount: null,
+        skippedCount: null,
+        timeUsedSecs: null,
+      },
+    ]);
     const answers = await ctx.store.getTable<MeAttemptAnswerRow[]>(ctx.visitorId, "me_attempt_answers");
     let aid = nextId(answers);
+    const newAnswers: MeAttemptAnswerRow[] = [];
     for (const q of picked) {
-      answers.push({ id: aid++, attemptId, questionId: q.id, selected: null, markedReview: 0, timeSpentSecs: 0 });
+      newAnswers.push({ id: aid++, attemptId, questionId: q.id, selected: null, markedReview: 0, timeSpentSecs: 0 });
     }
-    await ctx.store.putTable(ctx.visitorId, "me_attempt_answers", answers);
+    // Keyed-upsert merge: the read above only allocates ids; a stale
+    // read cannot lose rows.
+    await ctx.store.appendRows(ctx.visitorId, "me_attempt_answers", newAnswers);
     return { attemptId, questionCount: picked.length };
   },
 
@@ -1372,10 +1351,18 @@ Object.assign(handlers, {
     const answers = await ctx.store.getTable<MeAttemptAnswerRow[]>(ctx.visitorId, "me_attempt_answers");
     const target = answers.find((a) => a.attemptId === attemptId && a.questionId === questionId);
     if (!target) throw new Error("Answer row not found");
-    target.selected = selectedRaw as string | null;
-    target.markedReview = markedReview ? 1 : 0;
-    target.timeSpentSecs = timeSpentSecs;
-    await ctx.store.putTable(ctx.visitorId, "me_attempt_answers", answers);
+    // Full version row keyed by (attemptId, questionId): the keyed-upsert
+    // merge replaces the previous version, so no read-modify-write.
+    await ctx.store.appendRows(ctx.visitorId, "me_attempt_answers", [
+      {
+        id: target.id,
+        attemptId,
+        questionId,
+        selected: selectedRaw as string | null,
+        markedReview: markedReview ? 1 : 0,
+        timeSpentSecs,
+      },
+    ]);
     return { ok: true };
   },
 
@@ -1400,14 +1387,20 @@ Object.assign(handlers, {
       else incorrect++;
     }
     const score = Math.round((correct * 2 - incorrect * 0.66) * 100) / 100;
-    attempt.status = "submitted";
-    attempt.submittedAt = Date.now();
-    attempt.score = score;
-    attempt.correctCount = correct;
-    attempt.incorrectCount = incorrect;
-    attempt.skippedCount = skipped;
-    attempt.timeUsedSecs = timeUsedSecs;
-    await ctx.store.putTable(ctx.visitorId, "me_attempts", attempts);
+    // Full version row for the attempt (keyed by id): replaces the
+    // in-progress version on merge.
+    await ctx.store.appendRows(ctx.visitorId, "me_attempts", [
+      {
+        ...attempt,
+        status: "submitted",
+        submittedAt: Date.now(),
+        score,
+        correctCount: correct,
+        incorrectCount: incorrect,
+        skippedCount: skipped,
+        timeUsedSecs,
+      },
+    ]);
     return {
       attemptId: attempt.id,
       score,
@@ -1420,18 +1413,10 @@ Object.assign(handlers, {
 
   async meAbandonAttempt(ctx: ActionContext, args: Args) {
     const attemptId = reqInt(args, "attemptId", 1, 10_000_000);
-    const answers = await ctx.store.getTable<MeAttemptAnswerRow[]>(ctx.visitorId, "me_attempt_answers");
-    await ctx.store.putTable(
-      ctx.visitorId,
-      "me_attempt_answers",
-      answers.filter((a) => a.attemptId !== attemptId),
-    );
-    const attempts = await ctx.store.getTable<MeAttemptRow[]>(ctx.visitorId, "me_attempts");
-    await ctx.store.putTable(
-      ctx.visitorId,
-      "me_attempts",
-      attempts.filter((a) => a.id !== attemptId),
-    );
+    // Tombstones: the merge deletes the attempt's answers and the
+    // attempt row itself; no read-modify-write.
+    await ctx.store.appendRows(ctx.visitorId, "me_attempt_answers", [{ __delattempt: 1, attemptId }]);
+    await ctx.store.appendRows(ctx.visitorId, "me_attempts", [{ id: attemptId, __del: 1 }]);
     return { ok: true };
   },
 
