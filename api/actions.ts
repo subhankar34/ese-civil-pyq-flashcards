@@ -512,6 +512,49 @@ function nextId(rows: { id: number }[]): number {
   return rows.reduce((m, r) => Math.max(m, r.id), 0) + 1;
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Re-read a visitor table until `find` returns a value (bounded).
+// Blob reads are eventually consistent across regions: a row written
+// moments ago can be missing from a read for a few seconds. The row
+// is durable (an immutable chunk), so a short retry converges instead
+// of failing the save. Used only where a specific row must be found
+// (Made Easy attempt / answer lookups).
+async function findRowWithRetry<T>(
+  ctx: ActionContext,
+  table: "me_attempts" | "me_attempt_answers",
+  find: (rows: T[]) => T | undefined,
+  tries = 4,
+): Promise<T | undefined> {
+  let found: T | undefined;
+  for (let i = 0; i < tries; i++) {
+    const rows = await ctx.store.getTable<T[]>(ctx.visitorId, table);
+    found = find(rows);
+    if (found) return found;
+    if (i < tries - 1) await sleep(400);
+  }
+  return found;
+}
+
+// Read the answer rows for an attempt, retrying until the full set
+// (questionCount rows) is visible. Blob reads can lag the writes by
+// seconds; the rows are durable, so a short retry converges instead
+// of scoring / showing a partial set.
+async function readAttemptAnswers(
+  ctx: ActionContext,
+  attempt: MeAttemptRow,
+  tries = 4,
+): Promise<MeAttemptAnswerRow[]> {
+  let answers: MeAttemptAnswerRow[] = [];
+  for (let i = 0; i < tries; i++) {
+    answers = (await ctx.store.getTable<MeAttemptAnswerRow[]>(ctx.visitorId, "me_attempt_answers"))
+      .filter((a) => a.attemptId === attempt.id);
+    if (answers.length >= attempt.questionCount) break;
+    if (i < tries - 1) await sleep(400);
+  }
+  return answers;
+}
+
 /* ================= action handlers ================= */
 
 type Handler = (ctx: ActionContext, args: Args) => Promise<unknown>;
@@ -1295,13 +1338,13 @@ Object.assign(handlers, {
 
   async meGetAttempt(ctx: ActionContext, args: Args) {
     const attemptId = reqInt(args, "attemptId", 1, 10_000_000);
-    const attempts = await ctx.store.getTable<MeAttemptRow[]>(ctx.visitorId, "me_attempts");
-    const attempt = attempts.find((a) => a.id === attemptId);
+    const attempt = await findRowWithRetry<MeAttemptRow>(ctx, "me_attempts", (rows) =>
+      rows.find((a) => a.id === attemptId),
+    );
     if (!attempt) throw new Error("Attempt not found");
     if (attempt.status !== "in_progress") throw new Error("Attempt already submitted");
     const testById = await meLoadTestMap(ctx);
-    const answers = (await ctx.store.getTable<MeAttemptAnswerRow[]>(ctx.visitorId, "me_attempt_answers"))
-      .filter((a) => a.attemptId === attempt.id);
+    const answers = await readAttemptAnswers(ctx, attempt);
     const questionRows = (await ctx.store.getContent<MeQuestionRow[]>("me_questions"))
       .filter((q) => q.testId === attempt.testId)
       .sort((a, b) => a.number - b.number);
@@ -1344,12 +1387,15 @@ Object.assign(handlers, {
     }
     const markedReview = reqBool(args, "markedReview");
     const timeSpentSecs = reqInt(args, "timeSpentSecs", 0, 86400);
-    const attempts = await ctx.store.getTable<MeAttemptRow[]>(ctx.visitorId, "me_attempts");
-    if (attempts.find((a) => a.id === attemptId)?.status !== "in_progress") {
+    const attempt = await findRowWithRetry<MeAttemptRow>(ctx, "me_attempts", (rows) =>
+      rows.find((a) => a.id === attemptId),
+    );
+    if (attempt?.status !== "in_progress") {
       throw new Error("Attempt is not in progress");
     }
-    const answers = await ctx.store.getTable<MeAttemptAnswerRow[]>(ctx.visitorId, "me_attempt_answers");
-    const target = answers.find((a) => a.attemptId === attemptId && a.questionId === questionId);
+    const target = await findRowWithRetry<MeAttemptAnswerRow>(ctx, "me_attempt_answers", (rows) =>
+      rows.find((a) => a.attemptId === attemptId && a.questionId === questionId),
+    );
     if (!target) throw new Error("Answer row not found");
     // Full version row keyed by (attemptId, questionId): the keyed-upsert
     // merge replaces the previous version, so no read-modify-write.
@@ -1369,12 +1415,12 @@ Object.assign(handlers, {
   async meSubmitAttempt(ctx: ActionContext, args: Args) {
     const attemptId = reqInt(args, "attemptId", 1, 10_000_000);
     const timeUsedSecs = reqInt(args, "timeUsedSecs", 0, 86400);
-    const attempts = await ctx.store.getTable<MeAttemptRow[]>(ctx.visitorId, "me_attempts");
-    const attempt = attempts.find((a) => a.id === attemptId);
+    const attempt = await findRowWithRetry<MeAttemptRow>(ctx, "me_attempts", (rows) =>
+      rows.find((a) => a.id === attemptId),
+    );
     if (!attempt) throw new Error("Attempt not found");
     if (attempt.status !== "in_progress") throw new Error("Attempt already submitted");
-    const answers = (await ctx.store.getTable<MeAttemptAnswerRow[]>(ctx.visitorId, "me_attempt_answers"))
-      .filter((a) => a.attemptId === attempt.id);
+    const answers = await readAttemptAnswers(ctx, attempt);
     const questionRows = await ctx.store.getContent<MeQuestionRow[]>("me_questions");
     const qById = new Map(questionRows.map((q) => [q.id, q]));
     let correct = 0;
@@ -1422,13 +1468,13 @@ Object.assign(handlers, {
 
   async meGetResults(ctx: ActionContext, args: Args) {
     const attemptId = reqInt(args, "attemptId", 1, 10_000_000);
-    const attempts = await ctx.store.getTable<MeAttemptRow[]>(ctx.visitorId, "me_attempts");
-    const attempt = attempts.find((a) => a.id === attemptId);
+    const attempt = await findRowWithRetry<MeAttemptRow>(ctx, "me_attempts", (rows) =>
+      rows.find((a) => a.id === attemptId),
+    );
     if (!attempt) throw new Error("Attempt not found");
     if (attempt.status !== "submitted") throw new Error("Attempt not submitted yet");
     const testById = await meLoadTestMap(ctx);
-    const answers = (await ctx.store.getTable<MeAttemptAnswerRow[]>(ctx.visitorId, "me_attempt_answers"))
-      .filter((a) => a.attemptId === attempt.id);
+    const answers = await readAttemptAnswers(ctx, attempt);
     const questionRows = (await ctx.store.getContent<MeQuestionRow[]>("me_questions"))
       .filter((q) => q.testId === attempt.testId);
     const qById = new Map(questionRows.map((q) => [q.id, q]));

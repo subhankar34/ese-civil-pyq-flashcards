@@ -43,9 +43,38 @@
 //                chunk key is visible via list() (bounded ~3s). The poll
 //                verifies LIST visibility, which is exactly what getTable
 //                depends on.
-//   Refresh the snapshot when the overlay exceeds ~200 rows (best-effort,
+//   Refresh the snapshot when the overlay exceeds ~50 rows (best-effort,
 //   inside getTable, failures ignored): write a new envelope with the
-//   merged data and included = old included + fetched chunk keys.
+//   merged data and included = old included + fetched chunk keys. The
+//   low threshold matters: a full Made Easy attempt is 100 answer rows
+//   + ~100 saves, so the envelope appears early and later reads fetch
+//   one snapshot + a small overlay instead of hundreds of chunks.
+//
+// READ RESILIENCE (found live 2026-12-05, after the first row-log deploy).
+// Writes are durable — immutable chunks can never be lost — but Blob
+// READS are eventually consistent across regions (functions run in
+// bom1/sfo1, the store in iad1): a list or a chunk fetch can return
+// empty/stale results for seconds after a write, and under a burst of
+// ~150 chunk reads a whole table can read as empty. A stale read can
+// therefore still fail a save ("Attempt is not in progress" / "Answer
+// row not found") even though the data is safe. The read path defends
+// in depth, because no single layer is sufficient:
+//   * chunk fetches use the download URL from the same list response
+//     (no extra head call, one less consistency surface and half the
+//     HTTP calls), at 10-way concurrency;
+//   * a listed chunk that fails to fetch is retried (3x, 150 ms) —
+//     a listed key must exist, so a null read is a transient miss;
+//   * the list is retried when it is provably stale: chunk keys are
+//     never deleted, so if any key the snapshot already folded in is
+//     missing from the list, the list is behind (3x, 200 ms);
+//   * the snapshot envelope is folded early (50 rows), so most reads
+//     are one snapshot fetch + a small overlay, not hundreds of
+//     chunk fetches.
+// Residual read risk: with no envelope yet, a stale list has no
+// baseline to be checked against, so a very fresh table can still
+// read empty for a few seconds. The Made Easy handlers that must find
+// a specific row (meSaveAnswer / meGetAttempt / meSubmitAttempt)
+// retry the read a few times before failing (see actions.ts).
 //
 // Merge semantics (deterministic; overlay rows applied in ts order):
 //   card_marks, card_tags, progress_meta : op rows {k, v} (v null = delete)
@@ -163,6 +192,13 @@ export interface StoreBackend {
   writeJson(key: string, value: unknown): Promise<void>;
   /** Blob keys under a prefix, lexicographic order. */
   listKeys(prefix: string): Promise<string[]>;
+  /** Blobs under a prefix with their download URLs (for chunk reads:
+   *  the URL comes from the same list response, so a chunk fetch needs
+   *  no extra head call and no second consistency surface). */
+  listEntries(prefix: string): Promise<Array<{ key: string; url: string }>>;
+  /** Fetch a chunk's JSON by its list entry. Blob: direct fetch of
+   *  the list-provided URL. File backend: read by key (url ignored). */
+  fetchEntry(entry: { key: string; url: string }): Promise<unknown | null>;
   putBlob(key: string, data: Uint8Array, contentType: string): Promise<string>;
   getBlobUrl(key: string): Promise<string>;
   deleteBlob(key: string): Promise<void>;
@@ -363,10 +399,24 @@ function mergeTable(table: VisitorTable, base: any, overlayRows: Row[]): any {
 // --- store -------------------------------------------------------------------
 
 const CHUNK_ROWS = 100;
-const REFRESH_OVERLAY_ROWS = 200;
+// Fold the overlay into the snapshot envelope early (50 rows): a full
+// Made Easy attempt is 100 answer rows + ~100 saves, so the envelope
+// appears after the first read past 50 rows and later reads fetch one
+// snapshot + a small overlay instead of hundreds of chunks. This is
+// what keeps per-read Blob fan-out (and therefore read flakiness) low.
+const REFRESH_OVERLAY_ROWS = 50;
 const VERIFY_TIMEOUT_MS = 3000;
 const VERIFY_INTERVAL_MS = 150;
-const FETCH_CONCURRENCY = 25;
+// Chunk-fetch fan-out: 10 concurrent direct-URL fetches. Higher
+// concurrency was observed to flap (reads returning empty for seconds
+// under a burst of ~150 chunk reads).
+const FETCH_CONCURRENCY = 10;
+// A listed chunk must exist; a null read is a transient miss
+// (cross-region replication lag), retried before giving up.
+const FETCH_RETRIES = 3;
+const FETCH_RETRY_MS = 150;
+const LIST_RETRIES = 3;
+const LIST_RETRY_MS = 200;
 const PUT_CONCURRENCY = 10;
 
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -383,10 +433,19 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 }
 
 function makeStore(backend: StoreBackend): Store {
-  async function fetchChunkRows(key: string): Promise<Row[]> {
-    const body = await backend.readJson(key);
-    if (!body || typeof body !== "object" || !Array.isArray((body as any).rows)) return [];
-    return (body as any).rows as Row[];
+  async function fetchChunkRows(entry: { key: string; url: string }): Promise<Row[]> {
+    // A listed chunk must exist; a null read is a transient miss
+    // (cross-region replication lag), so retry before giving up. A
+    // chunk that never reads contributes nothing — its rows surface
+    // on a later read, never lost.
+    for (let i = 0; i < FETCH_RETRIES; i++) {
+      const body = await backend.fetchEntry(entry);
+      if (body && typeof body === "object" && Array.isArray((body as any).rows)) {
+        return (body as any).rows as Row[];
+      }
+      if (i < FETCH_RETRIES - 1) await sleep(FETCH_RETRY_MS);
+    }
+    return [];
   }
 
   // Snapshot refreshes for one table must not run concurrently: two
@@ -413,19 +472,32 @@ function makeStore(backend: StoreBackend): Store {
     ...backend,
     async getTable<T>(visitorId: string, table: VisitorTable): Promise<T> {
       const snapKey = tableKey(visitorId, table);
-      const [raw, chunkKeys] = await Promise.all([
+      const prefix = chunkPrefix(visitorId, table);
+      const [raw, firstEntries] = await Promise.all([
         backend.readJson(snapKey),
-        backend.listKeys(chunkPrefix(visitorId, table)),
+        backend.listEntries(prefix),
       ]);
       const env = parseEnvelope(raw, table);
+      // Stale-list detection: chunk keys are never deleted, so the
+      // list must contain every key the snapshot already folded in.
+      // If any is missing, the list is behind — retry it before
+      // trusting it (a stale list + a stale snapshot would otherwise
+      // silently drop the folded rows from this read).
+      let entries = firstEntries;
+      for (let i = 0; i < LIST_RETRIES; i++) {
+        const entryKeys = new Set(entries.map((e) => e.key));
+        if (env.included.every((k) => entryKeys.has(k))) break;
+        await sleep(LIST_RETRY_MS);
+        entries = await backend.listEntries(prefix);
+      }
       const included = new Set(env.included);
-      const overlayKeys = chunkKeys.filter((k) => !included.has(k));
+      const overlay = entries.filter((e) => !included.has(e.key));
       let overlayRows: Row[] = [];
-      if (overlayKeys.length > 0) {
-        const chunks = await mapLimit(overlayKeys, FETCH_CONCURRENCY, fetchChunkRows);
+      if (overlay.length > 0) {
+        const chunks = await mapLimit(overlay, FETCH_CONCURRENCY, fetchChunkRows);
         const stamped: { row: Row; key: string; idx: number }[] = [];
         chunks.forEach((rows, ci) => {
-          rows.forEach((row, ri) => stamped.push({ row, key: overlayKeys[ci], idx: ri }));
+          rows.forEach((row, ri) => stamped.push({ row, key: overlay[ci].key, idx: ri }));
         });
         stamped.sort((a, b) => {
           const ta = typeof a.row.ts === "number" ? a.row.ts : 0;
@@ -442,7 +514,7 @@ function makeStore(backend: StoreBackend): Store {
       // (see refreshSnapshot) and failures ignored — the chunks remain
       // the source of truth.
       if (overlayRows.length > REFRESH_OVERLAY_ROWS) {
-        refreshSnapshot(visitorId, table, snapKey, [...env.included, ...overlayKeys], merged);
+        refreshSnapshot(visitorId, table, snapKey, [...env.included, ...overlay.map((e) => e.key)], merged);
       }
       return merged as T;
     },
@@ -518,16 +590,32 @@ export function createBlobStore(): Store {
         contentType: "application/json",
       });
     },
-    async listKeys(prefix: string): Promise<string[]> {
+    async listEntries(prefix: string): Promise<Array<{ key: string; url: string }>> {
       const { list } = await import("@vercel/blob");
-      const keys: string[] = [];
+      const entries: Array<{ key: string; url: string }> = [];
       let cursor: string | undefined;
       do {
         const page: any = await list({ prefix, limit: 1000, cursor });
-        for (const b of page.blobs ?? []) keys.push(b.pathname);
+        for (const b of page.blobs ?? []) entries.push({ key: b.pathname, url: b.url });
         cursor = page.hasMore ? page.cursor : undefined;
       } while (cursor);
-      return keys.sort();
+      return entries.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    },
+    async listKeys(prefix: string): Promise<string[]> {
+      const entries = await backend.listEntries(prefix);
+      return entries.map((e) => e.key);
+    },
+    async fetchEntry(entry: { key: string; url: string }): Promise<unknown | null> {
+      // Direct fetch of the list-provided URL: no extra head call, and
+      // the URL comes from the same list response as the key, so the
+      // two cannot disagree about the chunk's existence.
+      try {
+        const res = await fetch(entry.url, { cache: "no-store" });
+        if (!res.ok) return null;
+        return (await res.json()) as unknown;
+      } catch {
+        return null;
+      }
     },
     async putBlob(key: string, data: Uint8Array, contentType: string): Promise<string> {
       const { put } = await import("@vercel/blob");
@@ -567,6 +655,37 @@ export function createBlobStore(): Store {
  *  `getBlobUrl` returns a `file://` URL (tests only assert shape, not
  *  reachability). Never used in production. */
 export function createFileStore(root: string): Store {
+  // Shared by listKeys / listEntries: keys under a prefix, sorted.
+  // An exact chunk-file key is answered directly (the write-verify
+  // poll lists by full key); a directory prefix is walked.
+  async function collectKeys(prefix: string): Promise<string[]> {
+    const fs = await import("node:fs/promises");
+    const path = await import("node:path");
+    const target = path.join(root, prefix);
+    try {
+      const st = await fs.stat(target);
+      if (st.isFile()) return [prefix];
+    } catch {
+      // Not a file — fall through to the directory walk.
+    }
+    const out: string[] = [];
+    async function walk(dir: string): Promise<void> {
+      let entries: any[] = [];
+      try {
+        entries = await fs.readdir(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const e of entries) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) await walk(full);
+        else out.push(path.relative(root, full).split(path.sep).join("/"));
+      }
+    }
+    await walk(target);
+    return out.filter((k) => k.startsWith(prefix)).sort();
+  }
+
   const backend: StoreBackend = {
     async readJson(key: string): Promise<unknown | null> {
       const fs = await import("node:fs/promises");
@@ -593,34 +712,18 @@ export function createFileStore(root: string): Store {
       await fs.writeFile(tmp, JSON.stringify(value), "utf8");
       await fs.rename(tmp, file);
     },
-    async listKeys(prefix: string): Promise<string[]> {
+    async listEntries(prefix: string): Promise<Array<{ key: string; url: string }>> {
       const fs = await import("node:fs/promises");
       const path = await import("node:path");
-      const target = path.join(root, prefix);
-      // The write-verify poll lists by exact chunk key (a file, not a
-      // directory): answer it directly instead of walking.
-      try {
-        const st = await fs.stat(target);
-        if (st.isFile()) return [prefix];
-      } catch {
-        // Not a file — fall through to the directory walk.
-      }
-      const out: string[] = [];
-      async function walk(dir: string): Promise<void> {
-        let entries: any[] = [];
-        try {
-          entries = await fs.readdir(dir, { withFileTypes: true });
-        } catch {
-          return;
-        }
-        for (const e of entries) {
-          const full = path.join(dir, e.name);
-          if (e.isDirectory()) await walk(full);
-          else out.push(path.relative(root, full).split(path.sep).join("/"));
-        }
-      }
-      await walk(path.join(root, prefix));
-      return out.filter((k) => k.startsWith(prefix)).sort();
+      const keys = await collectKeys(prefix);
+      return keys.map((key) => ({ key, url: `file://${path.join(root, key)}` }));
+    },
+    async listKeys(prefix: string): Promise<string[]> {
+      return collectKeys(prefix);
+    },
+    async fetchEntry(entry: { key: string; url: string }): Promise<unknown | null> {
+      void entry.url;
+      return backend.readJson(entry.key);
     },
     async putBlob(key: string, data: Uint8Array, contentType: string): Promise<string> {
       void contentType;
