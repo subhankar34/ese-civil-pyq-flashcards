@@ -773,8 +773,12 @@ export function Cover(props: CoverProps) {
   // still answers its question at a glance and the full cards are
   // one tap away. Open state is view state only (never progress)
   // and is remembered in localStorage so a section the user keeps
-  // open stays open. Defaults: Today and Study open; Progress opens
-  // automatically when behind pace (a warning is never hidden).
+  // open stays open. Defaults: Today, Study and Progress all open.
+  // (Progress used to open only when behind pace; since Dec 2025 it
+  // opens by default, and the storage key was bumped to V2 so a
+  // returning visitor whose V1 record says "closed" gets the new
+  // default on their next load. An explicit collapse after that is
+  // stored under V2 and stays respected.)
   type SecKey = "today" | "study" | "progress";
   const subjPcts = SUBJ_LIST.map((k) => {
     const t = subjTotalsThQ[k];
@@ -793,10 +797,10 @@ export function Cover(props: CoverProps) {
     const dflt: Record<SecKey, boolean> = {
       today: true,
       study: true,
-      progress: !onTrack,
+      progress: true,
     };
     try {
-      const raw = window.localStorage.getItem("eseCoverSectionsV1");
+      const raw = window.localStorage.getItem("eseCoverSectionsV2");
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<Record<SecKey, boolean>>;
         const pick = (k: SecKey) =>
@@ -808,7 +812,7 @@ export function Cover(props: CoverProps) {
   });
   useEffect(() => {
     try {
-      window.localStorage.setItem("eseCoverSectionsV1", JSON.stringify(secOpen));
+      window.localStorage.setItem("eseCoverSectionsV2", JSON.stringify(secOpen));
     } catch { /* view state only — losing it costs nothing */ }
   }, [secOpen]);
   const toggleSec = (k: SecKey) => setSecOpen((s) => ({ ...s, [k]: !s[k] }));
