@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/vercel.json",
+  "buildCommand": "npm run build",
+  "framework": null,
+  "functions": {
+    "api/*.ts": {
+      "includeFiles": "notes-pdfs/**"
+    }
+  },
+  "outputDirectory": "client/dist"
+}

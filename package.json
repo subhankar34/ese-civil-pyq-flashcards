@@ -1,0 +1,26 @@
+{
+  "description": "ESE Civil flashcards deck — Vercel re-platform of the ese-civil-flashcards-2 deck (React client + /api/actions serverless API, per-visitor state, no login).",
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "ese-civil-pyq-flashcards",
+  "private": true,
+  "scripts": {
+    "build": "npm run build -w client",
+    "typecheck": "npm run typecheck -w client"
+  },
+  "type": "module",
+  "version": "1.0.0",
+  "workspaces": [
+    "client"
+  ],
+  "dependencies": {
+    "@vercel/blob": "^2.9.0",
+    "fflate": "^0.8.3",
+    "fzstd": "^0.1.1",
+    "pdfjs-dist": "^5.4.624"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4"
+  }
+}

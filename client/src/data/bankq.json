@@ -1,0 +1,1588 @@
+{
+ "bank": [
+  {
+   "id": 1,
+   "subj": "CPM",
+   "subjName": "Construction Planning & Management",
+   "topic": "PERT",
+   "q": "A PERT activity has an expected time of 12 days and a standard deviation of 2 days. The probability that the activity will be finished within 16 days is about",
+   "options": [
+    "68.27%",
+    "84.13%",
+    "95.44%",
+    "97.72%"
+   ],
+   "correct": "97.72%",
+   "explain": "Z = (16 − 12)/2 = 2.0. The standard normal area up to Z = 2 is 0.9772, i.e. about 97.72%.",
+   "cite": "Source: CPM & Project Management · theory card “PERT Time Estimates” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 2,
+   "subj": "CPM",
+   "subjName": "Construction Planning & Management",
+   "topic": "Floats",
+   "q": "An activity has an earliest start time of day 12, a duration of 8 days and a latest finish time of day 26. Its total float is",
+   "options": [
+    "4 days",
+    "6 days",
+    "8 days",
+    "14 days"
+   ],
+   "correct": "6 days",
+   "explain": "Latest start = 26 − 8 = day 18. Total float = latest start − earliest start = 18 − 12 = 6 days.",
+   "cite": "Source: CPM & Project Management · theory card “Critical Path and Floats” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 3,
+   "subj": "CPM",
+   "subjName": "Construction Planning & Management",
+   "topic": "Inventory / EOQ",
+   "q": "A factory uses 20,000 components a year. Placing one purchase order costs ₹50, and holding one component in stock for a year costs ₹2. If orders are placed in economic lots, the lowest possible combined yearly cost of ordering and holding stock is",
+   "options": [
+    "₹1,000",
+    "₹1,414",
+    "₹2,000",
+    "₹4,000"
+   ],
+   "correct": "₹2,000",
+   "explain": "At the EOQ the ordering and carrying costs are equal, and the minimum total cost = √(2DCₒCₕ) = √(2 × 20,000 × 50 × 2) = ₹2,000 per year.",
+   "cite": "Source: CPM & Project Management · theory card “Crashing, Cost and Contracts” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 4,
+   "subj": "CPM",
+   "subjName": "Construction Planning & Management",
+   "topic": "Depreciation",
+   "q": "A machine is purchased for ₹9,00,000, has a salvage value of ₹1,00,000 and a useful life of 8 years. By the straight-line method, its book value at the end of 5 years is",
+   "options": [
+    "₹3,00,000",
+    "₹4,00,000",
+    "₹5,00,000",
+    "₹5,62,500"
+   ],
+   "correct": "₹4,00,000",
+   "explain": "Annual depreciation = (9,00,000 − 1,00,000)/8 = ₹1,00,000. Book value after 5 years = 9,00,000 − 5 × 1,00,000 = ₹4,00,000.",
+   "cite": "Source: CPM & Project Management · theory card “Resources, Updating and Equipment” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 5,
+   "subj": "CPM",
+   "subjName": "Construction Planning & Management",
+   "topic": "Break-even",
+   "q": "A firm has a fixed cost of ₹6,00,000. Its product sells at ₹500 per unit and the variable cost is ₹300 per unit. The break-even quantity is",
+   "options": [
+    "1200 units",
+    "2000 units",
+    "3000 units",
+    "6000 units"
+   ],
+   "correct": "3000 units",
+   "explain": "Break-even quantity = fixed cost / (selling price − variable cost) = 6,00,000 / (500 − 300) = 3000 units.",
+   "cite": "Source: CPM & Project Management · theory card “Crashing, Cost and Contracts” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 6,
+   "subj": "CPM",
+   "subjName": "Construction Planning & Management",
+   "topic": "Networks",
+   "q": "Three complete paths through a project network have durations of 18 days, 23 days and 20 days. The project duration and the float available to the 20-day path are, respectively,",
+   "options": [
+    "23 days and 3 days",
+    "20 days and 0 days",
+    "23 days and 0 days",
+    "18 days and 5 days"
+   ],
+   "correct": "23 days and 3 days",
+   "explain": "The project lasts as long as its longest (critical) path: 23 days. The 20-day path can slip by 23 − 20 = 3 days before it becomes critical.",
+   "cite": "Source: CPM & Project Management · theory card “Critical Path and Floats” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 7,
+   "subj": "CPM",
+   "subjName": "Construction Planning & Management",
+   "topic": "Floats",
+   "q": "An activity starts at day 10 at the earliest and takes 6 days. The earliest start of its immediate successor is day 20. The free float of the activity is",
+   "options": [
+    "2 days",
+    "4 days",
+    "6 days",
+    "10 days"
+   ],
+   "correct": "4 days",
+   "explain": "Free float = earliest start of successor − earliest finish of the activity = 20 − (10 + 6) = 4 days.",
+   "cite": "Source: CPM & Project Management · theory card “Critical Path and Floats” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 8,
+   "subj": "CPM",
+   "subjName": "Construction Planning & Management",
+   "topic": "Networks",
+   "q": "A dummy activity is introduced in a network diagram in order to",
+   "options": [
+    "consume the spare time of a crew",
+    "represent a logical dependency without consuming time or resources",
+    "show the start of the critical path",
+    "absorb the float of a real activity"
+   ],
+   "correct": "represent a logical dependency without consuming time or resources",
+   "explain": "A dummy is a zero-duration, zero-resource arrow used only to preserve the logic of dependencies between events.",
+   "cite": "Source: CPM & Project Management · theory card “Network Elements and Rules” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 9,
+   "subj": "CPM",
+   "subjName": "Construction Planning & Management",
+   "topic": "Crashing",
+   "q": "Compressing an activity from 14 days to 10 days raises its direct cost from ₹40,000 to ₹52,000. The cost slope of the activity is",
+   "options": [
+    "₹1,200 per day",
+    "₹2,000 per day",
+    "₹3,000 per day",
+    "₹4,000 per day"
+   ],
+   "correct": "₹3,000 per day",
+   "explain": "Cost slope = rise in cost / reduction in time = (52,000 − 40,000)/(14 − 10) = ₹3,000 per day.",
+   "cite": "Source: CPM & Project Management · theory card “Crashing, Cost and Contracts” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 10,
+   "subj": "CPM",
+   "subjName": "Construction Planning & Management",
+   "topic": "PERT",
+   "q": "The expected duration of a project is 40 days with a standard deviation of 5 days. Taking Z = 1.645 for 95% probability, the scheduled duration that gives 95% confidence of completion is about",
+   "options": [
+    "45.0 days",
+    "46.4 days",
+    "48.2 days",
+    "50.0 days"
+   ],
+   "correct": "48.2 days",
+   "explain": "Scheduled duration = expected duration + Z × σ = 40 + 1.645 × 5 ≈ 48.2 days.",
+   "cite": "Source: CPM & Project Management · theory card “PERT Time Estimates” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 11,
+   "subj": "CPM",
+   "subjName": "Construction Planning & Management",
+   "topic": "Planning",
+   "q": "The principal limitation of a bar (Gantt) chart as a planning tool is that it does not clearly show",
+   "options": [
+    "the duration of each activity",
+    "the interdependencies between activities",
+    "the start date of the project",
+    "the list of activities involved"
+   ],
+   "correct": "the interdependencies between activities",
+   "explain": "A bar chart shows when each activity runs, but the links between activities — which activity controls which — are not represented; that is what network diagrams add.",
+   "cite": "Source: CPM & Project Management · theory card “Project Planning, Bar Charts and Estimation” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 12,
+   "subj": "CPM",
+   "subjName": "Construction Planning & Management",
+   "topic": "Contracts",
+   "q": "In an item-rate contract, the contractor is paid",
+   "options": [
+    "a fixed lump sum for the whole work",
+    "for the actual quantities of work measured, at the agreed item rates",
+    "a percentage of the actual cost of the work",
+    "only after the defect liability period ends"
+   ],
+   "correct": "for the actual quantities of work measured, at the agreed item rates",
+   "explain": "Under an item-rate (unit-price) contract each item is measured as executed and paid at the rate quoted for that item in the bill of quantities.",
+   "cite": "Source: CPM & Project Management · theory card “Crashing, Cost and Contracts” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 13,
+   "subj": "CPM",
+   "subjName": "Construction Planning & Management",
+   "topic": "PERT",
+   "q": "In a PERT network, the earliest expected time of an event is day 18 and its latest allowable occurrence time is day 25. The slack of the event is",
+   "options": [
+    "3 days",
+    "5 days",
+    "7 days",
+    "43 days"
+   ],
+   "correct": "7 days",
+   "explain": "Event slack = latest allowable time − earliest expected time = 25 − 18 = 7 days.",
+   "cite": "Source: CPM & Project Management · theory card “PERT Time Estimates” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 14,
+   "subj": "CPM",
+   "subjName": "Construction Planning & Management",
+   "topic": "Networks",
+   "q": "Fulkerson's rule is used in network analysis for",
+   "options": [
+    "finding the critical path",
+    "numbering the events of a network",
+    "calculating the cost slope",
+    "levelling the resources"
+   ],
+   "correct": "numbering the events of a network",
+   "explain": "Fulkerson's rule gives a systematic way of numbering events (nodes) so that every arrow goes from a lower-numbered to a higher-numbered event.",
+   "cite": "Source: CPM & Project Management · theory card “Network Elements and Rules” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 15,
+   "subj": "Aptitude",
+   "subjName": "General Aptitude & GS",
+   "topic": "Percentages",
+   "q": "A number is first increased by 20% and then decreased by 20%. The net effect on the number is",
+   "options": [
+    "a 4% increase",
+    "no change",
+    "a 4% decrease",
+    "a 2% decrease"
+   ],
+   "correct": "a 4% decrease",
+   "explain": "Successive change = 20 − 20 − (20 × 20)/100 = −4%. The decreases acts on the larger, increased value, so the number ends 4% lower.",
+   "cite": "Fresh practice in the style of the ESE Paper-I aptitude set (topics as in the Made Easy Test-23 bank) — written for this deck, not taken from any test paper"
+  },
+  {
+   "id": 16,
+   "subj": "Aptitude",
+   "subjName": "General Aptitude & GS",
+   "topic": "Pipes & cisterns",
+   "q": "Pipe A alone can fill a tank in 12 minutes and pipe B alone in 18 minutes. With both pipes open together, the time needed to fill three-fourths of the tank is",
+   "options": [
+    "4.5 minutes",
+    "5.4 minutes",
+    "6.0 minutes",
+    "7.2 minutes"
+   ],
+   "correct": "5.4 minutes",
+   "explain": "Together the pipes fill 1/12 + 1/18 = 5/36 of the tank per minute, so a full tank takes 36/5 = 7.2 minutes and three-fourths takes 0.75 × 7.2 = 5.4 minutes.",
+   "cite": "Fresh practice in the style of the ESE Paper-I aptitude set (topics as in the Made Easy Test-23 bank) — written for this deck, not taken from any test paper"
+  },
+  {
+   "id": 17,
+   "subj": "Aptitude",
+   "subjName": "General Aptitude & GS",
+   "topic": "Time & work",
+   "q": "12 workers can complete a job in 15 days. How many days will 20 workers take to complete the same job, working at the same rate?",
+   "options": [
+    "8 days",
+    "9 days",
+    "10 days",
+    "12 days"
+   ],
+   "correct": "9 days",
+   "explain": "Total work = 12 × 15 = 180 worker-days. With 20 workers: 180/20 = 9 days.",
+   "cite": "Fresh practice in the style of the ESE Paper-I aptitude set (topics as in the Made Easy Test-23 bank) — written for this deck, not taken from any test paper"
+  },
+  {
+   "id": 18,
+   "subj": "Aptitude",
+   "subjName": "General Aptitude & GS",
+   "topic": "Averages",
+   "q": "The average of the first 50 natural numbers is",
+   "options": [
+    "24.5",
+    "25",
+    "25.5",
+    "26"
+   ],
+   "correct": "25.5",
+   "explain": "Average of the first n natural numbers = (n + 1)/2 = 51/2 = 25.5.",
+   "cite": "Fresh practice in the style of the ESE Paper-I aptitude set (topics as in the Made Easy Test-23 bank) — written for this deck, not taken from any test paper"
+  },
+  {
+   "id": 19,
+   "subj": "Aptitude",
+   "subjName": "General Aptitude & GS",
+   "topic": "Ratio",
+   "q": "₹840 is divided between two persons in the ratio 3 : 4. The larger share is",
+   "options": [
+    "₹360",
+    "₹420",
+    "₹480",
+    "₹560"
+   ],
+   "correct": "₹480",
+   "explain": "Larger share = 840 × 4/(3 + 4) = 840 × 4/7 = ₹480.",
+   "cite": "Fresh practice in the style of the ESE Paper-I aptitude set (topics as in the Made Easy Test-23 bank) — written for this deck, not taken from any test paper"
+  },
+  {
+   "id": 20,
+   "subj": "Aptitude",
+   "subjName": "General Aptitude & GS",
+   "topic": "Interest",
+   "q": "The simple interest on ₹5,000 at 8% per annum for 3 years is",
+   "options": [
+    "₹1,000",
+    "₹1,200",
+    "₹1,260",
+    "₹1,400"
+   ],
+   "correct": "₹1,200",
+   "explain": "SI = PRT/100 = 5000 × 8 × 3/100 = ₹1,200.",
+   "cite": "Fresh practice in the style of the ESE Paper-I aptitude set (topics as in the Made Easy Test-23 bank) — written for this deck, not taken from any test paper"
+  },
+  {
+   "id": 21,
+   "subj": "Aptitude",
+   "subjName": "General Aptitude & GS",
+   "topic": "Speed & distance",
+   "q": "A train 180 m long, running at 54 km/h, crosses a pole in",
+   "options": [
+    "10 seconds",
+    "12 seconds",
+    "15 seconds",
+    "18 seconds"
+   ],
+   "correct": "12 seconds",
+   "explain": "Speed = 54 × 5/18 = 15 m/s. Time to cross a pole = length/speed = 180/15 = 12 seconds.",
+   "cite": "Fresh practice in the style of the ESE Paper-I aptitude set (topics as in the Made Easy Test-23 bank) — written for this deck, not taken from any test paper"
+  },
+  {
+   "id": 22,
+   "subj": "Aptitude",
+   "subjName": "General Aptitude & GS",
+   "topic": "Series",
+   "q": "The next term of the series 3, 6, 11, 18, 27, … is",
+   "options": [
+    "36",
+    "37",
+    "38",
+    "41"
+   ],
+   "correct": "38",
+   "explain": "The differences are 3, 5, 7, 9 — increasing by 2 each time. The next difference is 11, so the next term is 27 + 11 = 38.",
+   "cite": "Fresh practice in the style of the ESE Paper-I aptitude set (topics as in the Made Easy Test-23 bank) — written for this deck, not taken from any test paper"
+  },
+  {
+   "id": 23,
+   "subj": "Aptitude",
+   "subjName": "General Aptitude & GS",
+   "topic": "Algebra",
+   "q": "If x + 1/x = 5, then the value of x² + 1/x² is",
+   "options": [
+    "21",
+    "23",
+    "25",
+    "27"
+   ],
+   "correct": "23",
+   "explain": "Squaring: x² + 2 + 1/x² = 25, so x² + 1/x² = 23.",
+   "cite": "Fresh practice in the style of the ESE Paper-I aptitude set (topics as in the Made Easy Test-23 bank) — written for this deck, not taken from any test paper"
+  },
+  {
+   "id": 24,
+   "subj": "Aptitude",
+   "subjName": "General Aptitude & GS",
+   "topic": "Probability",
+   "q": "Two fair dice are thrown together. The probability that the sum of the numbers shown is 9 is",
+   "options": [
+    "1/6",
+    "5/36",
+    "1/9",
+    "7/36"
+   ],
+   "correct": "1/9",
+   "explain": "The favourable outcomes are (3,6), (4,5), (5,4) and (6,3) — 4 out of 36, i.e. 1/9.",
+   "cite": "Fresh practice in the style of the ESE Paper-I aptitude set (topics as in the Made Easy Test-23 bank) — written for this deck, not taken from any test paper"
+  },
+  {
+   "id": 25,
+   "subj": "Aptitude",
+   "subjName": "General Aptitude & GS",
+   "topic": "Quality",
+   "q": "A process operating at the Six Sigma quality level produces, on average, no more than",
+   "options": [
+    "34 defects per million opportunities",
+    "340 defects per million opportunities",
+    "3.4 defects per million opportunities",
+    "0.34 defects per million opportunities"
+   ],
+   "correct": "3.4 defects per million opportunities",
+   "explain": "Six Sigma corresponds to 3.4 defects per million opportunities (DPMO), allowing for the conventional 1.5σ long-term shift of the process mean.",
+   "cite": "Fresh practice in the style of the ESE Paper-I aptitude set (topics as in the Made Easy Test-23 bank) — written for this deck, not taken from any test paper"
+  },
+  {
+   "id": 26,
+   "subj": "Aptitude",
+   "subjName": "General Aptitude & GS",
+   "topic": "Ethics",
+   "q": "The ethical theory which judges an action by its consequences and holds that the right action is the one producing the greatest good for the greatest number is",
+   "options": [
+    "utilitarianism",
+    "deontology",
+    "virtue ethics",
+    "egoism"
+   ],
+   "correct": "utilitarianism",
+   "explain": "Utilitarianism is a consequentialist theory: an action is right in proportion as it promotes the overall happiness or good of all affected.",
+   "cite": "Fresh practice in the style of the ESE Paper-I aptitude set (topics as in the Made Easy Test-23 bank) — written for this deck, not taken from any test paper"
+  },
+  {
+   "id": 27,
+   "subj": "Aptitude",
+   "subjName": "General Aptitude & GS",
+   "topic": "ICT",
+   "q": "Which one of the following computer memories is volatile, i.e. it loses its contents when the power is switched off?",
+   "options": [
+    "ROM",
+    "RAM",
+    "Hard disk",
+    "Flash drive"
+   ],
+   "correct": "RAM",
+   "explain": "RAM is volatile working memory; ROM, hard disks and flash drives retain their contents without power.",
+   "cite": "Fresh practice in the style of the ESE Paper-I aptitude set (topics as in the Made Easy Test-23 bank) — written for this deck, not taken from any test paper"
+  },
+  {
+   "id": 28,
+   "subj": "SOM",
+   "subjName": "Strength of Materials",
+   "topic": "Elastic constants",
+   "q": "A steel bar carries an axial stress of 100 MPa. Taking E = 200 GPa and Poisson's ratio as 0.3, the lateral strain in the bar is",
+   "options": [
+    "0.5 × 10⁻⁴",
+    "1.5 × 10⁻⁴",
+    "3.0 × 10⁻⁴",
+    "5.0 × 10⁻⁴"
+   ],
+   "correct": "1.5 × 10⁻⁴",
+   "explain": "Axial strain = 100/(200 × 10³) = 5 × 10⁻⁴. Lateral strain = 0.3 × 5 × 10⁻⁴ = 1.5 × 10⁻⁴.",
+   "cite": "Source: Strength of Materials · theory card “Stress, strain & elastic constants” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 29,
+   "subj": "SOM",
+   "subjName": "Strength of Materials",
+   "topic": "Elastic constants",
+   "q": "Steel has a Young's modulus of 210 GPa and a Poisson's ratio of 0.25. Its bulk modulus is",
+   "options": [
+    "105 GPa",
+    "120 GPa",
+    "140 GPa",
+    "168 GPa"
+   ],
+   "correct": "140 GPa",
+   "explain": "E = 3K(1 − 2ν), so K = E/(3(1 − 2ν)) = 210/(3 × 0.5) = 140 GPa.",
+   "cite": "Source: Strength of Materials · theory card “Stress, strain & elastic constants” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 30,
+   "subj": "SOM",
+   "subjName": "Strength of Materials",
+   "topic": "Beams",
+   "q": "A simply supported beam of span 6 m carries a concentrated load of 12 kN at mid-span. The maximum bending moment in the beam is",
+   "options": [
+    "12 kN·m",
+    "18 kN·m",
+    "24 kN·m",
+    "36 kN·m"
+   ],
+   "correct": "18 kN·m",
+   "explain": "For a central point load, M_max = PL/4 = 12 × 6/4 = 18 kN·m.",
+   "cite": "Source: Strength of Materials · theory card “Beams: SFD/BMD & bending stress” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 31,
+   "subj": "SOM",
+   "subjName": "Strength of Materials",
+   "topic": "Torsion",
+   "q": "A solid circular shaft of 50 mm diameter is made of a material with an allowable shear stress of 40 MPa. The maximum torque the shaft can transmit is about",
+   "options": [
+    "0.49 kN·m",
+    "0.98 kN·m",
+    "1.96 kN·m",
+    "3.93 kN·m"
+   ],
+   "correct": "0.98 kN·m",
+   "explain": "T = τ × (π/16) d³ = 40 × 10⁶ × (π/16) × 0.05³ ≈ 982 N·m ≈ 0.98 kN·m.",
+   "cite": "Source: Strength of Materials · theory card “Torsion, columns & buckling” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 32,
+   "subj": "SOM",
+   "subjName": "Strength of Materials",
+   "topic": "Columns",
+   "q": "A column of effective length 4 m has E = 200 GPa and moment of inertia 8 × 10⁻⁶ m⁴ about the buckling axis. Its Euler critical load is about",
+   "options": [
+    "494 kN",
+    "741 kN",
+    "987 kN",
+    "1316 kN"
+   ],
+   "correct": "987 kN",
+   "explain": "P_cr = π²EI/L² = π² × 200 × 10⁹ × 8 × 10⁻⁶/4² ≈ 9.87 × 10⁵ N ≈ 987 kN.",
+   "cite": "Source: Strength of Materials · theory card “Torsion, columns & buckling” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 33,
+   "subj": "SOM",
+   "subjName": "Strength of Materials",
+   "topic": "Principal stress",
+   "q": "At a point, σx = 60 MPa, σy = −30 MPa and τxy = 40 MPa. The maximum principal stress is about",
+   "options": [
+    "60.2 MPa",
+    "65.2 MPa",
+    "75.2 MPa",
+    "90.2 MPa"
+   ],
+   "correct": "75.2 MPa",
+   "explain": "σ₁ = (60 − 30)/2 + √(((60 + 30)/2)² + 40²) = 15 + √(45² + 40²) = 15 + 60.2 = 75.2 MPa.",
+   "cite": "Source: Strength of Materials · theory card “Principal stress, strain & theories of failure” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 34,
+   "subj": "Structural",
+   "subjName": "Structural Analysis",
+   "topic": "Indeterminacy",
+   "q": "A pin-jointed plane truss has 13 members, 8 joints and 3 support reactions. The truss is",
+   "options": [
+    "just determinate",
+    "externally indeterminate to one degree",
+    "unstable",
+    "internally indeterminate to two degrees"
+   ],
+   "correct": "just determinate",
+   "explain": "Degree of indeterminacy = (m + r) − 2j = (13 + 3) − 16 = 0, so the truss is just determinate.",
+   "cite": "Source: Structural Analysis · theory card “Indeterminacy & trusses” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 35,
+   "subj": "Structural",
+   "subjName": "Structural Analysis",
+   "topic": "Slope deflection",
+   "q": "A fixed beam of span 6 m carries a uniformly distributed load of 10 kN/m over the whole span. The fixed-end moment at each support is",
+   "options": [
+    "15 kN·m",
+    "20 kN·m",
+    "30 kN·m",
+    "45 kN·m"
+   ],
+   "correct": "30 kN·m",
+   "explain": "FEM = wL²/12 = 10 × 6²/12 = 30 kN·m at each end.",
+   "cite": "Source: Structural Analysis · theory card “Slope deflection, moment distribution & three moment” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 36,
+   "subj": "Structural",
+   "subjName": "Structural Analysis",
+   "topic": "Influence lines",
+   "q": "For a simply supported beam of span 10 m, the maximum ordinate of the influence line for the bending moment at mid-span is",
+   "options": [
+    "1.25 m",
+    "2.5 m",
+    "5 m",
+    "10 m"
+   ],
+   "correct": "2.5 m",
+   "explain": "The peak ordinate at the section is ab/L = (5 × 5)/10 = 2.5 m.",
+   "cite": "Source: Structural Analysis · theory card “Influence lines & moving loads” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 37,
+   "subj": "Structural",
+   "subjName": "Structural Analysis",
+   "topic": "Arches",
+   "q": "A two-hinged parabolic arch carries a uniformly distributed load over its entire span. If the arch axis is the funicular shape for this load, the bending moment in the arch is",
+   "options": [
+    "maximum at the crown",
+    "zero at every section",
+    "maximum at the springings",
+    "constant throughout"
+   ],
+   "correct": "zero at every section",
+   "explain": "When the arch axis coincides with the line of thrust for the loading, the load is carried purely axially and the bending moment vanishes everywhere.",
+   "cite": "Source: Structural Analysis · theory card “Arches, cables & energy methods” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 38,
+   "subj": "Steel",
+   "subjName": "Steel Structures",
+   "topic": "Connections",
+   "q": "A 6 mm fillet weld of effective length 100 mm joins plates of Fe410 steel (fu = 410 MPa) in a shop weld (γmw = 1.25). The design strength of the weld is about",
+   "options": [
+    "79.5 kN",
+    "99.4 kN",
+    "119.3 kN",
+    "137.8 kN"
+   ],
+   "correct": "79.5 kN",
+   "explain": "Throat = 0.7 × 6 = 4.2 mm. Strength = (4.2 × 100 × 410)/(√3 × 1.25) ≈ 79.5 × 10³ N ≈ 79.5 kN.",
+   "cite": "Source: Steel Structures · theory card “Connections: bolted, riveted & welded” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 39,
+   "subj": "Steel",
+   "subjName": "Steel Structures",
+   "topic": "Connections",
+   "q": "A 20 mm bolt of grade 4.6 (fu = 400 MPa, net tensile area 245 mm², γmb = 1.25) is in single shear. Its design shear capacity, taking the shear plane through the threads, is about",
+   "options": [
+    "31.4 kN",
+    "39.2 kN",
+    "45.3 kN",
+    "90.5 kN"
+   ],
+   "correct": "45.3 kN",
+   "explain": "V_dsb = fu × A_n/(√3 × γmb) = 400 × 245/(1.732 × 1.25) ≈ 45.3 × 10³ N ≈ 45.3 kN.",
+   "cite": "Source: Steel Structures · theory card “Connections: bolted, riveted & welded” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 40,
+   "subj": "Steel",
+   "subjName": "Steel Structures",
+   "topic": "Compression",
+   "q": "A steel strut has an effective length of 3.6 m and a minimum radius of gyration of 40 mm. Its slenderness ratio is",
+   "options": [
+    "60",
+    "75",
+    "90",
+    "120"
+   ],
+   "correct": "90",
+   "explain": "Slenderness ratio = effective length / radius of gyration = 3600/40 = 90.",
+   "cite": "Source: Steel Structures · theory card “Compression members, lacing & batten” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 41,
+   "subj": "Steel",
+   "subjName": "Steel Structures",
+   "topic": "Tension",
+   "q": "A flat plate 200 mm wide and 10 mm thick has one bolt hole of 22 mm diameter on the cross-section. The net sectional area is",
+   "options": [
+    "1560 mm²",
+    "1690 mm²",
+    "1780 mm²",
+    "2000 mm²"
+   ],
+   "correct": "1780 mm²",
+   "explain": "A_n = (200 − 22) × 10 = 1780 mm².",
+   "cite": "Source: Steel Structures · theory card “Tension members” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 42,
+   "subj": "Steel",
+   "subjName": "Steel Structures",
+   "topic": "Plastic analysis",
+   "q": "The shape factor of a rectangular cross-section in plastic bending is",
+   "options": [
+    "1.12",
+    "1.34",
+    "1.50",
+    "2.34"
+   ],
+   "correct": "1.50",
+   "explain": "For a rectangle, the plastic section modulus is 1.5 times the elastic section modulus, so the shape factor is 1.5.",
+   "cite": "Source: Steel Structures · theory card “Plastic analysis & buckling” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 43,
+   "subj": "RCC",
+   "subjName": "RCC & Prestressed Concrete",
+   "topic": "Limit state",
+   "q": "For a beam with Fe415 steel, the limiting depth of the neutral axis is 0.48 times the effective depth. For an effective depth of 500 mm, this limiting depth is",
+   "options": [
+    "215 mm",
+    "240 mm",
+    "265 mm",
+    "290 mm"
+   ],
+   "correct": "240 mm",
+   "explain": "x_u,max = 0.48 × 500 = 240 mm for Fe415.",
+   "cite": "Source: RCC Design · theory card “Concrete material, WSM & LSD basics” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 44,
+   "subj": "RCC",
+   "subjName": "RCC & Prestressed Concrete",
+   "topic": "Flexure",
+   "q": "A singly reinforced beam 250 mm wide with an effective depth of 400 mm (M20 concrete, Fe415 steel) is to resist a factored moment of 100 kN·m. The area of tension steel required is about",
+   "options": [
+    "720 mm²",
+    "839 mm²",
+    "945 mm²",
+    "1080 mm²"
+   ],
+   "correct": "839 mm²",
+   "explain": "A_st = (0.5 fck/fy) [1 − √(1 − 4.6M_u/(fck b d²))] b d = (0.5 × 20/415) × [1 − √(1 − 0.575)] × 250 × 400 ≈ 839 mm². The section is under-reinforced since 100 kN·m is below the limiting 110.4 kN·m.",
+   "cite": "Source: RCC Design · theory card “Flexure: singly, doubly & flanged” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 45,
+   "subj": "RCC",
+   "subjName": "RCC & Prestressed Concrete",
+   "topic": "Shear",
+   "q": "A beam of width 250 mm and effective depth 500 mm carries a factored shear force of 180 kN. The nominal shear stress in the beam is",
+   "options": [
+    "1.08 N/mm²",
+    "1.26 N/mm²",
+    "1.44 N/mm²",
+    "1.80 N/mm²"
+   ],
+   "correct": "1.44 N/mm²",
+   "explain": "τ_v = V/(bd) = 180 × 10³/(250 × 500) = 1.44 N/mm².",
+   "cite": "Source: RCC Design · theory card “Shear, torsion, bond & anchorage” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 46,
+   "subj": "RCC",
+   "subjName": "RCC & Prestressed Concrete",
+   "topic": "Bond",
+   "q": "The design development length of a 16 mm deformed bar in M20 concrete (design bond stress 1.92 N/mm²) with Fe415 steel is about",
+   "options": [
+    "564 mm",
+    "658 mm",
+    "752 mm",
+    "903 mm"
+   ],
+   "correct": "752 mm",
+   "explain": "L_d = φ × 0.87fy/(4τ_bd) = 16 × 0.87 × 415/(4 × 1.92) ≈ 752 mm.",
+   "cite": "Source: RCC Design · theory card “Shear, torsion, bond & anchorage” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 47,
+   "subj": "RCC",
+   "subjName": "RCC & Prestressed Concrete",
+   "topic": "Columns",
+   "q": "An RCC column of unsupported length 4.0 m has a lateral dimension of 400 mm. As per IS 456, the minimum eccentricity to be considered in its design is",
+   "options": [
+    "20.00 mm",
+    "21.33 mm",
+    "23.33 mm",
+    "26.67 mm"
+   ],
+   "correct": "21.33 mm",
+   "explain": "e_min = L/500 + D/30 = 4000/500 + 400/30 = 8 + 13.33 = 21.33 mm, which exceeds the 20 mm floor.",
+   "cite": "Source: RCC Design · theory card “Columns, footings, retaining walls & prestressed” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 48,
+   "subj": "RCC",
+   "subjName": "RCC & Prestressed Concrete",
+   "topic": "Deflection",
+   "q": "As per IS 456, the basic span-to-effective-depth ratio for deflection control of a cantilever beam with span up to 10 m is",
+   "options": [
+    "7",
+    "16",
+    "20",
+    "26"
+   ],
+   "correct": "7",
+   "explain": "The basic span/effective depth ratios of IS 456 are 7 for cantilevers, 20 for simply supported and 26 for continuous spans (up to 10 m).",
+   "cite": "Source: RCC Design · theory card “Slabs, beams, staircase & deflection/cracking” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 49,
+   "subj": "Fluid",
+   "subjName": "Fluid Mechanics",
+   "topic": "Properties",
+   "q": "Water (kinematic viscosity 1 × 10⁻⁶ m²/s) flows at 1.5 m/s in a pipe of 0.2 m diameter. The Reynolds number of the flow is",
+   "options": [
+    "1.5 × 10⁵",
+    "3 × 10⁵",
+    "6 × 10⁵",
+    "3 × 10⁴"
+   ],
+   "correct": "3 × 10⁵",
+   "explain": "Re = VD/ν = 1.5 × 0.2/(1 × 10⁻⁶) = 3 × 10⁵.",
+   "cite": "Source: Fluid Mechanics · theory card “Fluid properties — viscosity, surface tension and capillarity” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 50,
+   "subj": "Fluid",
+   "subjName": "Fluid Mechanics",
+   "topic": "Bernoulli",
+   "q": "At a point in a flow the velocity is 4 m/s. The velocity head at that point is about",
+   "options": [
+    "0.41 m",
+    "0.82 m",
+    "1.63 m",
+    "3.26 m"
+   ],
+   "correct": "0.82 m",
+   "explain": "Velocity head = V²/(2g) = 16/(2 × 9.81) ≈ 0.82 m.",
+   "cite": "Source: Fluid Mechanics · theory card “Fluid dynamics, Bernoulli and flow measurement” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 51,
+   "subj": "Fluid",
+   "subjName": "Fluid Mechanics",
+   "topic": "Bernoulli",
+   "q": "Water issues from a large tank through a small orifice located 5 m below the free surface. Neglecting losses, the jet velocity is about",
+   "options": [
+    "7.0 m/s",
+    "9.9 m/s",
+    "14.0 m/s",
+    "19.8 m/s"
+   ],
+   "correct": "9.9 m/s",
+   "explain": "By Torricelli's theorem, V = √(2gH) = √(2 × 9.81 × 5) ≈ 9.9 m/s.",
+   "cite": "Source: Fluid Mechanics · theory card “Fluid dynamics, Bernoulli and flow measurement” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 52,
+   "subj": "Fluid",
+   "subjName": "Fluid Mechanics",
+   "topic": "Hydrostatics",
+   "q": "A vertical rectangular plate 2 m wide is submerged in water with its top edge at the free surface and its bottom edge 3 m deep. The total hydrostatic force on one face of the plate is about",
+   "options": [
+    "58.9 kN",
+    "88.3 kN",
+    "117.7 kN",
+    "176.6 kN"
+   ],
+   "correct": "88.3 kN",
+   "explain": "F = ρg h̄ A = 9810 × 1.5 × (2 × 3) ≈ 88.3 × 10³ N ≈ 88.3 kN, using the depth of the centroid (1.5 m).",
+   "cite": "Source: Fluid Mechanics · theory card “Hydrostatic forces, buoyancy and accelerating liquids” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 53,
+   "subj": "Fluid",
+   "subjName": "Fluid Mechanics",
+   "topic": "Pipe flow",
+   "q": "Water flows through a pipe fitting at a velocity of 3 m/s. If the loss coefficient of the fitting is 0.9, the minor head loss across the fitting is about",
+   "options": [
+    "0.21 m",
+    "0.41 m",
+    "0.82 m",
+    "1.24 m"
+   ],
+   "correct": "0.41 m",
+   "explain": "Minor loss = K V²/(2g) = 0.9 × 9/19.62 ≈ 0.41 m.",
+   "cite": "Source: Fluid Mechanics · theory card “Flow through pipes, viscous flow and boundary layer” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 54,
+   "subj": "Fluid",
+   "subjName": "Fluid Mechanics",
+   "topic": "Continuity",
+   "q": "Water flows in a pipe that narrows from 0.3 m to 0.15 m diameter. If the velocity in the wider section is 2 m/s, the velocity in the narrower section is",
+   "options": [
+    "4 m/s",
+    "6 m/s",
+    "8 m/s",
+    "12 m/s"
+   ],
+   "correct": "8 m/s",
+   "explain": "By continuity, V₂ = V₁(A₁/A₂) = 2 × (0.3/0.15)² = 8 m/s.",
+   "cite": "Source: Fluid Mechanics · theory card “Kinematics — continuity, stream function and velocity potential” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 55,
+   "subj": "OCF",
+   "subjName": "Open Channel Flow",
+   "topic": "Critical flow",
+   "q": "A rectangular channel carries a discharge per unit width of 2 m³/s/m. The critical depth of the flow is about",
+   "options": [
+    "0.64 m",
+    "0.74 m",
+    "0.86 m",
+    "1.02 m"
+   ],
+   "correct": "0.74 m",
+   "explain": "y_c = (q²/g)^(1/3) = (4/9.81)^(1/3) ≈ 0.74 m.",
+   "cite": "Source: Open Channel Flow · theory card “Specific energy, critical depth and Froude number” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 56,
+   "subj": "OCF",
+   "subjName": "Open Channel Flow",
+   "topic": "Critical flow",
+   "q": "In an open channel 1.2 m deep the mean velocity is 3 m/s. The Froude number of the flow is about",
+   "options": [
+    "0.55",
+    "0.87",
+    "1.08",
+    "1.32"
+   ],
+   "correct": "0.87",
+   "explain": "Fr = V/√(gD) = 3/√(9.81 × 1.2) ≈ 0.87, so the flow is subcritical.",
+   "cite": "Source: Open Channel Flow · theory card “Specific energy, critical depth and Froude number” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 57,
+   "subj": "OCF",
+   "subjName": "Open Channel Flow",
+   "topic": "Uniform flow",
+   "q": "A channel with Manning's n = 0.013 runs with a hydraulic radius of 1 m on a slope of 1 in 1000. The mean velocity of the uniform flow is about",
+   "options": [
+    "1.22 m/s",
+    "1.82 m/s",
+    "2.43 m/s",
+    "4.86 m/s"
+   ],
+   "correct": "2.43 m/s",
+   "explain": "V = (1/n) R^(2/3) S^(1/2) = (1/0.013) × 1 × √(1/1000) ≈ 2.43 m/s.",
+   "cite": "Source: Open Channel Flow · theory card “Uniform flow in open channels — Manning and Chezy” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 58,
+   "subj": "OCF",
+   "subjName": "Open Channel Flow",
+   "topic": "Hydraulic jump",
+   "q": "A supercritical stream 0.5 m deep has a Froude number of 4. The sequent (conjugate) depth after the hydraulic jump is about",
+   "options": [
+    "1.83 m",
+    "2.24 m",
+    "2.59 m",
+    "3.05 m"
+   ],
+   "correct": "2.59 m",
+   "explain": "y₂ = (y₁/2)(√(1 + 8Fr₁²) − 1) = 0.25 × (√129 − 1) ≈ 2.59 m.",
+   "cite": "Source: Open Channel Flow · theory card “Rapidly varied flow, hydraulic jump and energy dissipation” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 59,
+   "subj": "Hydrology",
+   "subjName": "Hydrology",
+   "topic": "Precipitation",
+   "q": "Rain gauges at three Thiessen polygons record 60 mm, 80 mm and 100 mm of rain, and the polygons cover 20%, 50% and 30% of the catchment area. The average depth of rainfall over the catchment is",
+   "options": [
+    "78 mm",
+    "80 mm",
+    "82 mm",
+    "86 mm"
+   ],
+   "correct": "82 mm",
+   "explain": "Weighted mean = 0.2 × 60 + 0.5 × 80 + 0.3 × 100 = 12 + 40 + 30 = 82 mm.",
+   "cite": "Source: Hydrology · theory card “Precipitation, rainfall analysis and water harvesting” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 60,
+   "subj": "Hydrology",
+   "subjName": "Hydrology",
+   "topic": "Phi-index",
+   "q": "A storm produces 60 mm of rain in 6 hours and the measured runoff is 24 mm. Assuming the φ-index applies over the full 6 hours, its value is",
+   "options": [
+    "4 mm/h",
+    "5 mm/h",
+    "6 mm/h",
+    "8 mm/h"
+   ],
+   "correct": "6 mm/h",
+   "explain": "Losses = 60 − 24 = 36 mm over 6 hours, so φ = 36/6 = 6 mm/h.",
+   "cite": "Source: Hydrology · theory card “Losses from precipitation — evaporation, infiltration and phi-index” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 61,
+   "subj": "Hydrology",
+   "subjName": "Hydrology",
+   "topic": "Floods",
+   "q": "A flood has a return period of 25 years. The probability that it is equalled or exceeded in any one year is",
+   "options": [
+    "2%",
+    "4%",
+    "10%",
+    "25%"
+   ],
+   "correct": "4%",
+   "explain": "Annual exceedance probability = 1/T = 1/25 = 0.04, i.e. 4%.",
+   "cite": "Source: Hydrology · theory card “Floods, flood routing and river morphology” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 62,
+   "subj": "Hydrology",
+   "subjName": "Hydrology",
+   "topic": "Runoff",
+   "q": "Using the rational formula with a runoff coefficient of 0.6, a rainfall intensity of 50 mm/h and a catchment area of 2 km², the peak runoff is about",
+   "options": [
+    "8.33 m³/s",
+    "16.67 m³/s",
+    "27.78 m³/s",
+    "33.33 m³/s"
+   ],
+   "correct": "16.67 m³/s",
+   "explain": "Q = C i A = 0.6 × (0.05/3600) × 2 × 10⁶ ≈ 16.67 m³/s.",
+   "cite": "Source: Hydrology · theory card “Runoff, hydrographs and the water budget” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 63,
+   "subj": "Hydrology",
+   "subjName": "Hydrology",
+   "topic": "Infiltration",
+   "q": "For a soil, Horton's infiltration equation has f₀ = 30 mm/h, fc = 6 mm/h and decay constant k = 2 per hour. The infiltration capacity after 1 hour is about",
+   "options": [
+    "6.00 mm/h",
+    "9.25 mm/h",
+    "12.40 mm/h",
+    "18.00 mm/h"
+   ],
+   "correct": "9.25 mm/h",
+   "explain": "f = fc + (f₀ − fc) e^(−kt) = 6 + 24 e^(−2) ≈ 6 + 3.25 = 9.25 mm/h.",
+   "cite": "Source: Hydrology · theory card “Losses from precipitation — evaporation, infiltration and phi-index” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 64,
+   "subj": "Irrigation",
+   "subjName": "Irrigation Engineering",
+   "topic": "Duty & delta",
+   "q": "A crop needs a total water depth of 0.9 m over its base period of 100 days. The duty of the water required is",
+   "options": [
+    "864 ha/cumec",
+    "900 ha/cumec",
+    "960 ha/cumec",
+    "1080 ha/cumec"
+   ],
+   "correct": "960 ha/cumec",
+   "explain": "From Δ = 8.64 B/D, the duty D = 8.64 × 100/0.9 = 960 hectares per cumec.",
+   "cite": "Source: Irrigation Engineering · theory card “Crop water requirement, duty and delta” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 65,
+   "subj": "Irrigation",
+   "subjName": "Irrigation Engineering",
+   "topic": "Canal design",
+   "q": "Using Kennedy's formula V₀ = 0.55 m y^0.64 with m = 1, the critical velocity in a channel with a water depth of 2 m is about",
+   "options": [
+    "0.64 m/s",
+    "0.74 m/s",
+    "0.86 m/s",
+    "1.10 m/s"
+   ],
+   "correct": "0.86 m/s",
+   "explain": "V₀ = 0.55 × 2^0.64 ≈ 0.55 × 1.558 ≈ 0.86 m/s.",
+   "cite": "Source: Irrigation Engineering · theory card “Canal design — Kennedy and Lacey silt theories” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 66,
+   "subj": "Irrigation",
+   "subjName": "Irrigation Engineering",
+   "topic": "Canal design",
+   "q": "In Lacey's silt theory, the silt factor f is related to the mean diameter d (in mm) of the bed material by",
+   "options": [
+    "f = 1.76√d",
+    "f = 1.76 d²",
+    "f = 0.76√d",
+    "f = 4.75√d"
+   ],
+   "correct": "f = 1.76√d",
+   "explain": "Lacey's silt factor is f = 1.76√d, with d the mean particle size in mm.",
+   "cite": "Source: Irrigation Engineering · theory card “Canal design — Kennedy and Lacey silt theories” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 67,
+   "subj": "Irrigation",
+   "subjName": "Irrigation Engineering",
+   "topic": "Outlets",
+   "q": "The flexibility of a canal outlet is defined as the ratio of the rate of change of the outlet discharge to the rate of change of the channel discharge. For a proportional outlet, the flexibility is",
+   "options": [
+    "zero",
+    "0.5",
+    "1",
+    "infinity"
+   ],
+   "correct": "1",
+   "explain": "A proportional outlet passes a constant fraction of the channel discharge, so its flexibility equals 1 (a rigid outlet has flexibility zero).",
+   "cite": "Source: Irrigation Engineering · theory card “Conveyance and regulating structures — aqueducts, falls and transitions” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 68,
+   "subj": "Irrigation",
+   "subjName": "Irrigation Engineering",
+   "topic": "Gravity dams",
+   "q": "To avoid tension at the base of a gravity dam, the resultant of all forces at the base must lie",
+   "options": [
+    "within the middle half of the base",
+    "within the middle third of the base",
+    "exactly at the centre of the base",
+    "anywhere within the base width"
+   ],
+   "correct": "within the middle third of the base",
+   "explain": "The middle-third rule: if the resultant cuts the base within its middle third, the stress distribution stays compressive over the whole base.",
+   "cite": "Source: Irrigation Engineering · theory card “Gravity dams — profile, stability and wave height” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 69,
+   "subj": "Environment",
+   "subjName": "Environmental Engineering",
+   "topic": "BOD",
+   "q": "The ultimate (first-stage) BOD of a wastewater is 300 mg/L and the deoxygenation constant is 0.23 per day (base e). Its 5-day BOD at 20 °C is about",
+   "options": [
+    "164 mg/L",
+    "185 mg/L",
+    "205 mg/L",
+    "237 mg/L"
+   ],
+   "correct": "205 mg/L",
+   "explain": "BOD₅ = L₀(1 − e^(−kt)) = 300 × (1 − e^(−0.23 × 5)) = 300 × 0.683 ≈ 205 mg/L.",
+   "cite": "Source: Environmental Engineering · theory card “Wastewater characteristics — BOD, COD, DO and the oxygen sag curve” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 70,
+   "subj": "Environment",
+   "subjName": "Environmental Engineering",
+   "topic": "Noise",
+   "q": "Two identical machines each produce a sound level of 70 dB at a point. When both run together, the combined sound level at that point is about",
+   "options": [
+    "70 dB",
+    "73 dB",
+    "76 dB",
+    "140 dB"
+   ],
+   "correct": "73 dB",
+   "explain": "Equal incoherent sources add energetically: L = 70 + 10 log₁₀ 2 ≈ 70 + 3 = 73 dB.",
+   "cite": "Source: Environmental Engineering · theory card “Solid waste, air pollution and noise” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 71,
+   "subj": "Environment",
+   "subjName": "Environmental Engineering",
+   "topic": "Population forecast",
+   "q": "The population of a town was 50,000 in 2011 and 60,000 in 2021. Forecasting by the geometric increase method, the population in 2031 is",
+   "options": [
+    "66,000",
+    "70,000",
+    "72,000",
+    "75,600"
+   ],
+   "correct": "72,000",
+   "explain": "Growth rate = (60,000 − 50,000)/50,000 = 20% per decade. Population in 2031 = 60,000 × 1.2 = 72,000.",
+   "cite": "Source: Environmental Engineering · theory card “Water demand, quantity, quality and standards” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 72,
+   "subj": "Environment",
+   "subjName": "Environmental Engineering",
+   "topic": "Water quality",
+   "q": "A water sample contains 40 mg/L of Ca²⁺ and 12.2 mg/L of Mg²⁺. Its total hardness, expressed as CaCO₃, is about (equivalent weights: Ca = 20, Mg = 12.15, CaCO₃ = 50)",
+   "options": [
+    "100 mg/L",
+    "125 mg/L",
+    "150 mg/L",
+    "175 mg/L"
+   ],
+   "correct": "150 mg/L",
+   "explain": "Hardness = 40 × 50/20 + 12.2 × 50/12.15 ≈ 100 + 50 = 150 mg/L as CaCO₃.",
+   "cite": "Source: Environmental Engineering · theory card “Water demand, quantity, quality and standards” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 73,
+   "subj": "Environment",
+   "subjName": "Environmental Engineering",
+   "topic": "Activated sludge",
+   "q": "In an activated sludge plant, 1 litre of mixed liquor settles to 200 mL in 30 minutes and the MLSS is 2000 mg/L. The sludge volume index is",
+   "options": [
+    "50 mL/g",
+    "100 mL/g",
+    "200 mL/g",
+    "400 mL/g"
+   ],
+   "correct": "100 mL/g",
+   "explain": "SVI = settled volume (mL/L) / MLSS (g/L) = 200/2 = 100 mL/g.",
+   "cite": "Source: Environmental Engineering · theory card “Wastewater treatment, activated sludge and sludge handling” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 74,
+   "subj": "Environment",
+   "subjName": "Environmental Engineering",
+   "topic": "Disinfection",
+   "q": "Water is disinfected with a chlorine dose of 1.2 mg/L and a residual of 0.4 mg/L remains after the contact period. The chlorine demand of the water is",
+   "options": [
+    "0.4 mg/L",
+    "0.8 mg/L",
+    "1.2 mg/L",
+    "1.6 mg/L"
+   ],
+   "correct": "0.8 mg/L",
+   "explain": "Chlorine demand = dose − residual = 1.2 − 0.4 = 0.8 mg/L.",
+   "cite": "Source: Environmental Engineering · theory card “Water treatment — coagulation, sedimentation, filtration and disinfection” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 75,
+   "subj": "Soil",
+   "subjName": "Soil Mechanics & Foundations",
+   "topic": "Index properties",
+   "q": "A soil has a bulk unit weight of 19.6 kN/m³ at a water content of 12%. Its dry unit weight is about",
+   "options": [
+    "15.6 kN/m³",
+    "16.8 kN/m³",
+    "17.5 kN/m³",
+    "18.4 kN/m³"
+   ],
+   "correct": "17.5 kN/m³",
+   "explain": "γ_d = γ/(1 + w) = 19.6/1.12 = 17.5 kN/m³.",
+   "cite": "Source: Soil Mechanics & Foundations · theory card “Properties and Classification” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 76,
+   "subj": "Soil",
+   "subjName": "Soil Mechanics & Foundations",
+   "topic": "Index properties",
+   "q": "A soil has a liquid limit of 55% and a plastic limit of 20%. Its plasticity index is",
+   "options": [
+    "20%",
+    "25%",
+    "35%",
+    "75%"
+   ],
+   "correct": "35%",
+   "explain": "Plasticity index = w_L − w_P = 55 − 20 = 35%.",
+   "cite": "Source: Soil Mechanics & Foundations · theory card “Properties and Classification” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 77,
+   "subj": "Soil",
+   "subjName": "Soil Mechanics & Foundations",
+   "topic": "Permeability",
+   "q": "A stratified deposit has two horizontal layers of equal thickness with permeabilities 1 × 10⁻⁴ cm/s and 4 × 10⁻⁴ cm/s. The equivalent permeability parallel to the bedding planes is",
+   "options": [
+    "1.0 × 10⁻⁴ cm/s",
+    "1.6 × 10⁻⁴ cm/s",
+    "2.5 × 10⁻⁴ cm/s",
+    "4.0 × 10⁻⁴ cm/s"
+   ],
+   "correct": "2.5 × 10⁻⁴ cm/s",
+   "explain": "For flow parallel to the layers, k_eq is the thickness-weighted arithmetic mean: (1 + 4)/2 × 10⁻⁴ = 2.5 × 10⁻⁴ cm/s.",
+   "cite": "Source: Soil Mechanics & Foundations · theory card “Permeability and Seepage” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 78,
+   "subj": "Soil",
+   "subjName": "Soil Mechanics & Foundations",
+   "topic": "Earth pressure",
+   "q": "Dry cohesionless soil with φ = 30° and unit weight 19 kN/m³ is retained by a wall 6 m high. The intensity of active earth pressure at the base of the wall is",
+   "options": [
+    "28.5 kPa",
+    "38 kPa",
+    "57 kPa",
+    "114 kPa"
+   ],
+   "correct": "38 kPa",
+   "explain": "K_a = (1 − sin 30°)/(1 + sin 30°) = 1/3. Pressure at the base = K_a γ H = (1/3) × 19 × 6 = 38 kPa.",
+   "cite": "Source: Soil Mechanics & Foundations · theory card “Earth Pressure” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 79,
+   "subj": "Soil",
+   "subjName": "Soil Mechanics & Foundations",
+   "topic": "Bearing capacity",
+   "q": "A strip footing rests at 1 m depth in a clay with undrained cohesion 40 kPa and unit weight 18 kN/m³. Using Terzaghi's factors for φ = 0 (Nc = 5.7, Nq = 1), the gross ultimate bearing capacity is",
+   "options": [
+    "210 kPa",
+    "228 kPa",
+    "246 kPa",
+    "264 kPa"
+   ],
+   "correct": "246 kPa",
+   "explain": "q_u = cNc + γD_f Nq = 40 × 5.7 + 18 × 1 × 1 = 228 + 18 = 246 kPa.",
+   "cite": "Source: Soil Mechanics & Foundations · theory card “Bearing Capacity and Foundations” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 80,
+   "subj": "Soil",
+   "subjName": "Soil Mechanics & Foundations",
+   "topic": "Consolidation",
+   "q": "A 4 m thick clay layer drains from both faces and has a coefficient of consolidation of 2 m²/year. Taking the time factor for 90% consolidation as 0.848, the time needed for 90% consolidation is about",
+   "options": [
+    "0.42 year",
+    "0.85 year",
+    "1.70 years",
+    "3.39 years"
+   ],
+   "correct": "1.70 years",
+   "explain": "Drainage path d = 4/2 = 2 m. t = T_v d²/C_v = 0.848 × 2²/2 ≈ 1.70 years.",
+   "cite": "Source: Soil Mechanics & Foundations · theory card “Consolidation and Compaction” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 81,
+   "subj": "Survey",
+   "subjName": "Surveying",
+   "topic": "Scales",
+   "q": "On a map, a distance of 5 cm represents 500 m on the ground. The representative fraction of the map scale is",
+   "options": [
+    "1 : 1000",
+    "1 : 5000",
+    "1 : 10000",
+    "1 : 25000"
+   ],
+   "correct": "1 : 10000",
+   "explain": "RF = 5 cm / 500 m = 5/50,000 = 1/10,000.",
+   "cite": "Source: Surveying · theory card “Fundamentals, Errors and Linear Measurement” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 82,
+   "subj": "Survey",
+   "subjName": "Surveying",
+   "topic": "Levelling",
+   "q": "The back sight on a benchmark of RL 100.00 m is 1.85 m and the fore sight on a point is 2.45 m. The reduced level of the point is",
+   "options": [
+    "99.40 m",
+    "99.60 m",
+    "100.40 m",
+    "100.60 m"
+   ],
+   "correct": "99.40 m",
+   "explain": "Height of instrument = 100.00 + 1.85 = 101.85 m. RL of the point = 101.85 − 2.45 = 99.40 m.",
+   "cite": "Source: Surveying · theory card “Levelling and Contours” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 83,
+   "subj": "Survey",
+   "subjName": "Surveying",
+   "topic": "Bearings",
+   "q": "The fore bearing of a survey line is 215°. Its back bearing is",
+   "options": [
+    "35°",
+    "55°",
+    "125°",
+    "215°"
+   ],
+   "correct": "35°",
+   "explain": "Back bearing = fore bearing − 180° when the fore bearing exceeds 180°: 215° − 180° = 35°.",
+   "cite": "Source: Surveying · theory card “Compass and Theodolite” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 84,
+   "subj": "Survey",
+   "subjName": "Surveying",
+   "topic": "Chaining",
+   "q": "A nominally 30 m chain is actually 30.3 m long. A line measured with it reads 600 m. The true length of the line is",
+   "options": [
+    "594.1 m",
+    "597 m",
+    "603 m",
+    "606 m"
+   ],
+   "correct": "606 m",
+   "explain": "The chain is too long, so the true length = 600 × 30.3/30 = 606 m.",
+   "cite": "Source: Surveying · theory card “Fundamentals, Errors and Linear Measurement” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 85,
+   "subj": "Survey",
+   "subjName": "Surveying",
+   "topic": "Tacheometry",
+   "q": "In tacheometry with a multiplying constant of 100 and an additive constant of zero, the staff intercept for a horizontal sight is 1.5 m. The distance to the staff is",
+   "options": [
+    "100 m",
+    "125 m",
+    "150 m",
+    "175 m"
+   ],
+   "correct": "150 m",
+   "explain": "Distance = K × intercept + C = 100 × 1.5 + 0 = 150 m.",
+   "cite": "Source: Surveying · theory card “Tacheometry and Curves” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 86,
+   "subj": "Highway",
+   "subjName": "Highway Engineering",
+   "topic": "Sight distance",
+   "q": "For a design speed of 90 km/h, a perception-reaction time of 2.5 s and a coefficient of longitudinal friction of 0.30, the stopping sight distance on a level road is about",
+   "options": [
+    "129 m",
+    "149 m",
+    "169 m",
+    "189 m"
+   ],
+   "correct": "169 m",
+   "explain": "SSD = 0.278 × 90 × 2.5 + 90²/(254 × 0.30) ≈ 62.6 + 106.3 ≈ 169 m.",
+   "cite": "Source: Highway Engineering · theory card “Sight Distance” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 87,
+   "subj": "Highway",
+   "subjName": "Highway Engineering",
+   "topic": "Geometric design",
+   "q": "A highway curve of radius 300 m is designed for 80 km/h. Taking the rate of change of centrifugal acceleration as 0.6 m/s³, the length of the transition curve is about",
+   "options": [
+    "46 m",
+    "54 m",
+    "61 m",
+    "73 m"
+   ],
+   "correct": "61 m",
+   "explain": "L_s = v³/(C R) = (22.22)³/(0.6 × 300) ≈ 61 m, with v = 80/3.6 = 22.22 m/s.",
+   "cite": "Source: Highway Engineering · theory card “Geometric Design of Highways” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 88,
+   "subj": "Highway",
+   "subjName": "Highway Engineering",
+   "topic": "Materials",
+   "q": "The penetration test carried out on bitumen primarily measures its",
+   "options": [
+    "ductility",
+    "hardness or consistency",
+    "softening point",
+    "viscosity"
+   ],
+   "correct": "hardness or consistency",
+   "explain": "The penetration test measures the depth a standard needle sinks into bitumen under standard conditions — an index of its hardness/consistency.",
+   "cite": "Source: Highway Engineering · theory card “Highway Materials & Construction” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 89,
+   "subj": "Highway",
+   "subjName": "Highway Engineering",
+   "topic": "Pavement",
+   "q": "In the CBR test, the standard (unit) load corresponding to 2.5 mm penetration is",
+   "options": [
+    "1025 kg",
+    "1370 kg",
+    "1700 kg",
+    "2055 kg"
+   ],
+   "correct": "1370 kg",
+   "explain": "The standard loads are 1370 kg at 2.5 mm penetration and 2055 kg at 5.0 mm penetration; CBR is the ratio of the test load to the standard load.",
+   "cite": "Source: Highway Engineering · theory card “Pavement Design” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 90,
+   "subj": "Highway",
+   "subjName": "Highway Engineering",
+   "topic": "Traffic",
+   "q": "Four vehicles pass along a road stretch at spot speeds of 40, 50, 60 and 70 km/h. The space mean speed of this traffic is about",
+   "options": [
+    "52.7 km/h",
+    "55.0 km/h",
+    "57.3 km/h",
+    "60.0 km/h"
+   ],
+   "correct": "52.7 km/h",
+   "explain": "Space mean speed is the harmonic mean of the spot speeds: 4/(1/40 + 1/50 + 1/60 + 1/70) ≈ 52.7 km/h — always below the arithmetic (time mean) speed of 55 km/h.",
+   "cite": "Source: Highway Engineering · theory card “Traffic Engineering” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 91,
+   "subj": "Railway",
+   "subjName": "Railway, Airport & Tunnels",
+   "topic": "Track geometry",
+   "q": "For a broad gauge track (gauge 1676 mm), the equilibrium cant needed for a speed of 100 km/h on a curve of radius 875 m is about",
+   "options": [
+    "126 mm",
+    "138 mm",
+    "151 mm",
+    "176 mm"
+   ],
+   "correct": "151 mm",
+   "explain": "e = G V²/(g R) = 1.676 × (27.78)²/(9.81 × 875) ≈ 0.151 m ≈ 151 mm.",
+   "cite": "Source: Railway & Airport Engineering · theory card “Railway Track Geometry — Cant, Curves, Gradients & Gauge” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 92,
+   "subj": "Railway",
+   "subjName": "Railway, Airport & Tunnels",
+   "topic": "Airports",
+   "q": "A wind rose diagram of Type I is drawn to show the",
+   "options": [
+    "orientation of the runway only",
+    "direction, duration and intensity of wind",
+    "variation of temperature through the year",
+    "visibility at the airport"
+   ],
+   "correct": "direction, duration and intensity of wind",
+   "explain": "A Type I wind rose shows the direction, duration and intensity (speed) of wind; the Type II diagram is then used to fix the runway orientation.",
+   "cite": "Source: Railway & Airport Engineering · theory card “Airport Design” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 93,
+   "subj": "Railway",
+   "subjName": "Railway, Airport & Tunnels",
+   "topic": "Track geometry",
+   "q": "The grade compensation provided on a broad gauge curve is 0.04% per degree of curve. For a 4° curve, the compensation to be allowed is",
+   "options": [
+    "0.08%",
+    "0.12%",
+    "0.16%",
+    "0.20%"
+   ],
+   "correct": "0.16%",
+   "explain": "Compensation = 0.04 × 4 = 0.16% of gradient.",
+   "cite": "Source: Railway & Airport Engineering · theory card “Railway Track Geometry — Cant, Curves, Gradients & Gauge” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 94,
+   "subj": "BMC",
+   "subjName": "Building Materials & Construction",
+   "topic": "Cement",
+   "q": "The Bogue compound chiefly responsible for the early strength of cement concrete (during roughly the first week) is",
+   "options": [
+    "C₂S",
+    "C₃S",
+    "C₃A",
+    "C₄AF"
+   ],
+   "correct": "C₃S",
+   "explain": "Tricalcium silicate (C₃S) hydrates quickly and gives early strength; C₂S hydrates slowly and contributes mainly to later strength.",
+   "cite": "Source: Building Materials & Concrete · theory card “Cement & Bogue compounds” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 95,
+   "subj": "BMC",
+   "subjName": "Building Materials & Construction",
+   "topic": "Concrete",
+   "q": "According to Abrams' law, for a workable concrete mix the compressive strength",
+   "options": [
+    "increases as the water-cement ratio increases",
+    "decreases as the water-cement ratio increases",
+    "does not depend on the water-cement ratio",
+    "depends only on the cement content"
+   ],
+   "correct": "decreases as the water-cement ratio increases",
+   "explain": "Abrams' law: strength falls as the water-cement ratio rises, because the extra water leaves pores in the hardened paste.",
+   "cite": "Source: Building Materials & Concrete · theory card “Concrete: mix, workability & properties” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 96,
+   "subj": "BMC",
+   "subjName": "Building Materials & Construction",
+   "topic": "Bricks",
+   "q": "Efflorescence on brickwork is caused by",
+   "options": [
+    "soluble salts present in the bricks",
+    "excess lime in the clay",
+    "over-burning of the bricks",
+    "iron pyrites in the clay"
+   ],
+   "correct": "soluble salts present in the bricks",
+   "explain": "Soluble alkaline salts migrate to the surface with moisture and crystallise there as a white deposit — efflorescence.",
+   "cite": "Source: Building Materials & Concrete · theory card “Bricks, stone, timber & other materials” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 97,
+   "subj": "BMC",
+   "subjName": "Building Materials & Construction",
+   "topic": "Timber",
+   "q": "The timber defect in which fungal attack in damp, poorly ventilated conditions reduces the wood to a dry powder is called",
+   "options": [
+    "dry rot",
+    "wet rot",
+    "knot",
+    "shakes"
+   ],
+   "correct": "dry rot",
+   "explain": "Dry rot is fungal decay that destroys the cellulose and leaves the timber as a dry, powdery mass; it spreads in warm, damp, unventilated spaces.",
+   "cite": "Source: Building Materials & Concrete · theory card “Bricks, stone, timber & other materials” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 98,
+   "subj": "Construction",
+   "subjName": "Construction Equipments",
+   "topic": "Excavators",
+   "q": "A power shovel has a bucket capacity of 1 m³, an average cycle time of 30 seconds and a job efficiency of 50 minutes per hour. Its hourly output is",
+   "options": [
+    "60 m³/h",
+    "80 m³/h",
+    "100 m³/h",
+    "120 m³/h"
+   ],
+   "correct": "100 m³/h",
+   "explain": "Cycles per hour = 3600/30 = 120, giving 120 m³ at full efficiency; at 50/60 efficiency the output is 120 × 50/60 = 100 m³/h.",
+   "cite": "Source: Construction Equipment · theory card “Excavating and Earth-Moving Equipment” · fresh question written for this deck — not a PYQ or Made Easy question"
+  },
+  {
+   "id": 99,
+   "subj": "Construction",
+   "subjName": "Construction Equipments",
+   "topic": "Excavators",
+   "q": "A dragline excavator is most suitable for",
+   "options": [
+    "excavating hard rock above track level",
+    "excavating below its own operating level, such as digging under water",
+    "compacting earth fills in layers",
+    "hoisting precast units to height"
+   ],
+   "correct": "excavating below its own operating level, such as digging under water",
+   "explain": "The dragline's bucket is dragged towards the machine by cable, so it can dig well below the level on which the machine stands, including under water.",
+   "cite": "Source: Construction Equipment · theory card “Excavating and Earth-Moving Equipment” · fresh question written for this deck — not a PYQ or Made Easy question"
+  }
+ ]
+}

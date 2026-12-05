@@ -1,0 +1,146 @@
+[
+ {
+  "id": 1,
+  "subj": "BMC",
+  "title": "Building Materials & Construction",
+  "filename": "01_BMC_M.pdf",
+  "pages": 31,
+  "size_bytes": 825045,
+  "blob_key": "notes/01_BMC_M.pdf"
+ },
+ {
+  "id": 2,
+  "subj": "SOM",
+  "title": "Strength of Materials",
+  "filename": "02_SOM_M.pdf",
+  "pages": 27,
+  "size_bytes": 4293884,
+  "blob_key": "notes/02_SOM_M.pdf"
+ },
+ {
+  "id": 3,
+  "subj": "Structural",
+  "title": "Structural Analysis",
+  "filename": "03_Structure_Analysis_M.pdf",
+  "pages": 19,
+  "size_bytes": 844078,
+  "blob_key": "notes/03_Structure_Analysis_M.pdf"
+ },
+ {
+  "id": 4,
+  "subj": "Steel",
+  "title": "Steel Structures",
+  "filename": "04_Steel_M.pdf",
+  "pages": 32,
+  "size_bytes": 3125667,
+  "blob_key": "notes/04_Steel_M.pdf"
+ },
+ {
+  "id": 5,
+  "subj": "RCC",
+  "title": "RCC & Prestressed Concrete",
+  "filename": "05_RCC_M.pdf",
+  "pages": 46,
+  "size_bytes": 1515795,
+  "blob_key": "notes/05_RCC_M.pdf"
+ },
+ {
+  "id": 6,
+  "subj": "CPM",
+  "title": "Construction Planning & Management",
+  "filename": "06_CPM_M.pdf",
+  "pages": 13,
+  "size_bytes": 579229,
+  "blob_key": "notes/06_CPM_M.pdf"
+ },
+ {
+  "id": 7,
+  "subj": "Fluid",
+  "title": "Fluid Mechanics",
+  "filename": "07_Fluid_Mechanics_M.pdf",
+  "pages": 35,
+  "size_bytes": 2211910,
+  "blob_key": "notes/07_Fluid_Mechanics_M.pdf"
+ },
+ {
+  "id": 8,
+  "subj": "OCF",
+  "title": "Open Channel Flow",
+  "filename": "07_OCF_M.pdf",
+  "pages": 11,
+  "size_bytes": 964259,
+  "blob_key": "notes/07_OCF_M.pdf"
+ },
+ {
+  "id": 9,
+  "subj": "Hydrology",
+  "title": "Hydrology",
+  "filename": "08_Hydrology_M.pdf",
+  "pages": 21,
+  "size_bytes": 1096733,
+  "blob_key": "notes/08_Hydrology_M.pdf"
+ },
+ {
+  "id": 10,
+  "subj": "Irrigation",
+  "title": "Irrigation Engineering",
+  "filename": "09_Irrigation_M.pdf",
+  "pages": 28,
+  "size_bytes": 1935461,
+  "blob_key": "notes/09_Irrigation_M.pdf"
+ },
+ {
+  "id": 11,
+  "subj": "Environment",
+  "title": "Environmental Engineering",
+  "filename": "10_Environment_M.pdf",
+  "pages": 57,
+  "size_bytes": 1798689,
+  "blob_key": "notes/10_Environment_M.pdf"
+ },
+ {
+  "id": 12,
+  "subj": "Soil",
+  "title": "Soil Mechanics & Foundations",
+  "filename": "11_Soil___FD.pdf",
+  "pages": 42,
+  "size_bytes": 1854834,
+  "blob_key": "notes/11_Soil___FD.pdf"
+ },
+ {
+  "id": 13,
+  "subj": "Survey",
+  "title": "Surveying",
+  "filename": "12_Survey_M.pdf",
+  "pages": 26,
+  "size_bytes": 829578,
+  "blob_key": "notes/12_Survey_M.pdf"
+ },
+ {
+  "id": 14,
+  "subj": "Highway",
+  "title": "Highway Engineering",
+  "filename": "13_Highway_M.pdf",
+  "pages": 40,
+  "size_bytes": 2443563,
+  "blob_key": "notes/13_Highway_M.pdf"
+ },
+ {
+  "id": 15,
+  "subj": "Railway",
+  "title": "Railway, Airport & Tunnels",
+  "filename": "14_Railway___Airport_M.pdf",
+  "pages": 21,
+  "size_bytes": 830238,
+  "blob_key": "notes/14_Railway___Airport_M.pdf"
+ },
+ {
+  "id": 16,
+  "subj": "Construction",
+  "title": "Construction Equipments",
+  "filename": "Construction_Equipments_M.pdf",
+  "pages": 9,
+  "size_bytes": 452203,
+  "blob_key": "notes/Construction_Equipments_M.pdf"
+ }
+]
