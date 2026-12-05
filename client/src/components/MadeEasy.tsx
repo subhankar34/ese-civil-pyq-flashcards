@@ -250,7 +250,7 @@ function MeTestCard({
   onStart: (attemptId: number) => void;
 }) {
   const queryClient = useQueryClient();
-  const [mode, setMode] = useState<Mode>("wrong");
+  const [mode, setMode] = useState<Mode>("full");
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const start = useMutation({
     mutationFn: async () => await api.meStartAttempt({ testSlug: test.slug, mode }),
