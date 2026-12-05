@@ -37,20 +37,28 @@
 // those actions idempotent, or the daily meter / accuracy tracker will
 // under-count re-attempts.
 //
-// SEQUENTIAL-write hazard, found live 2026-12-05 and fixed below:
-// Vercel Blob overwrites are eventually consistent — after a `put` to
-// an existing key, a `head`+fetch read can keep returning the PREVIOUS
-// version for several seconds (observed: >5 s, repeatedly). A
-// read-modify-write that runs while the previous write is still
-// invisible therefore bases its write on a stale snapshot and silently
-// drops the intervening rows. A live probe proved it: 5 Made Easy
-// answers saved 5 s apart, 2 of the 5 selections were permanently lost
-// (submit read 3/5; still 3/5 on re-read 30 s later). So `writeJson`
-// now polls until the fresh value is readable (or a short budget
-// expires) before returning — sequential writes are then safe, because
-// the next action's read sees the previous write. Concurrent in-flight
-// requests can still race; only the client-side serialisation covers
-// that, as before.
+// SEQUENTIAL-write hazard, found live 2026-12-05, PARTIALLY mitigated
+// below. Vercel Blob overwrites are eventually consistent — after a
+// `put` to an existing key, a `head`+fetch read can keep returning the
+// PREVIOUS version for several seconds (observed: >5 s, repeatedly), and
+// different reads can see different versions (the visible content can
+// even REGRESS: one probe's submit read saw 3/5 answers while a re-read
+// 15 s later saw 4/5). A read-modify-write that runs while the previous
+// write is still invisible therefore bases its write on a stale snapshot
+// and silently drops the intervening rows. Live probes proved it: 5 Made
+// Easy answers saved 5 s apart, 2 of the 5 selections permanently lost
+// pre-fix (submit read 3/5; still 3/5 on re-read 30 s later). The
+// write-verify poll in `writeJson` improves this (same probe: 4/5 in
+// three consecutive runs) but does NOT fix it — the poll only proves the
+// write is visible on the edge it read, while the NEXT action's read can
+// hit a different edge that still serves the old version (in all three
+// post-fix probes the 2nd save's row was the one lost). The durable fix
+// is to stop doing whole-table read-modify-write over Blob overwrites:
+// per-row blob keys for the hot tables, or the Turso/Postgres swap this
+// module already documents. Until then: a visitor answering one Made
+// Easy question every ~30–60 s is very likely fine; a fast user (a few
+// seconds per question, normal in a timed test) can silently lose
+// answers and get a wrong score, and Study marks share the exposure.
 //
 // Blob reads use `cache: 'no-store'` (no stale CDN reads after a write)
 // and `put` uses `addRandomSuffix: false, allowOverwrite: true,
@@ -203,9 +211,13 @@ export function createBlobStore(): Store {
       // its write on a stale snapshot and silently drop this write's
       // rows (proved live: 2 of 5 Made Easy answers lost at 5 s gaps).
       // Poll the same read path until the fresh value is visible (or
-      // the budget expires) so sequential writes are safe. Bounded at
-      // 5 s so the action stays well inside the function timeout; the
-      // common case converges on the first poll (~100 ms).
+      // the budget expires). This IMPROVES sequential-write safety
+      // (same probe: 4/5 instead of 3/5) but does not guarantee it —
+      // reads can hit a different edge that still serves the old
+      // version, so a later read can still regress. Bounded at 5 s so
+      // the action stays well inside the function timeout; the common
+      // case converges on the first poll (~100 ms). See the header
+      // comment for the durable fix (per-row keys or a SQL store).
       const want = JSON.stringify(value);
       const deadline = Date.now() + 5000;
       for (;;) {
