@@ -95,19 +95,8 @@ interface CoverProps {
   notesCount: number;
   /** Total pages across the stored notes PDFs (458 once seeded). */
   notesPages: number;
-  /** Submitted Made Easy re-attempts so far (0 until the first one). */
-  meSubmitted: number;
   /** Whether a Made Easy re-attempt is currently in progress. */
   meInProgress: boolean;
-  /** All Made Easy re-attempt summaries (passed for the cover; the
-   *  Made Easy section itself reads its own home query). */
-  meAttempts: {
-    status: string;
-    questionCount: number;
-    correctCount: number | null;
-    incorrectCount: number | null;
-    skippedCount: number | null;
-  }[];
 }
 
 export function Cover(props: CoverProps) {
@@ -1253,13 +1242,9 @@ export function Cover(props: CoverProps) {
               Your two submitted Made Easy tests, now inside the deck: Test-23 GS &amp; Engineering
               Aptitude (100 questions · 120 min) and Test-24 Engineering Discipline (150 questions ·
               180 min). Re-attempt the full test, wrong only (41 / 102) or wrong + skipped (51 / 120) —
-              timed at portal pace with +2 / −0.66 marking, palette, mark-for-review, review with your
-              original pick, and analytics.
-              {props.meInProgress
-                ? " A re-attempt is in progress — pick it up where you left off."
-                : props.meSubmitted > 0
-                  ? ` ${props.meSubmitted} re-attempt${props.meSubmitted === 1 ? "" : "s"} submitted so far.`
-                  : ""}
+              timed at portal pace with +2 / −0.66 marking, palette, mark-for-review, and review with
+              your original pick.
+              {props.meInProgress ? " A re-attempt is in progress — pick it up where you left off." : ""}
             </div>
           </div>
           <button type="button" onClick={props.onMadeEasy}>

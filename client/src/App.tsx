@@ -348,7 +348,6 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notesHomeQuery.data, queryClient]);
 
-  const meSubmitted = (meHomeQuery.data?.attempts ?? []).filter((a) => a.status === "submitted").length;
   const meInProgress = (meHomeQuery.data?.tests ?? []).some((t) => t.inProgressAttemptId != null);
 
   const [view, setView] = useState<View>("cover");
@@ -905,9 +904,7 @@ export function App() {
             onNotes={() => setView("notes")}
             notesCount={notesHomeQuery.data?.notes.length ?? 0}
             notesPages={(notesHomeQuery.data?.notes ?? []).reduce((s, n) => s + n.pages, 0)}
-            meSubmitted={meSubmitted}
             meInProgress={meInProgress}
-            meAttempts={meHomeQuery.data?.attempts ?? []}
           />
         )}
         <div hidden={view !== "app"}>

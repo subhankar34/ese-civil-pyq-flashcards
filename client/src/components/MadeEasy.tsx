@@ -15,7 +15,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type ApiResponse } from "../api";
-import { netAccuracyValue, type ClassicSchemePref, type DesignPref } from "../lib/progress";
+import { type ClassicSchemePref, type DesignPref } from "../lib/progress";
 import { FluidColorToggle } from "./FluidColorToggle";
 import { ClassicSchemeToggle } from "./ClassicSchemeToggle";
 import { DashboardNav } from "./DashboardBar";
@@ -25,15 +25,12 @@ type MeTest = MeHome["tests"][number];
 type MeAttemptData = ApiResponse<typeof api, "meGetAttempt">;
 type MeResults = ApiResponse<typeof api, "meGetResults">;
 type MeResultItem = MeResults["items"][number];
-type MeAnalytics = ApiResponse<typeof api, "meGetAnalytics">;
-type MeAnalyticsItem = MeAnalytics["items"][number];
 
 type Mode = "full" | "wrong" | "wrong_skipped";
 type MeView =
   | { name: "home" }
   | { name: "attempt"; attemptId: number }
-  | { name: "results"; attemptId: number; openQuestionId?: number }
-  | { name: "analytics"; attemptId: number };
+  | { name: "results"; attemptId: number };
 
 // ---------------------------------------------------------------------------
 // Formatting helpers
@@ -176,26 +173,13 @@ export function MadeEasyView({
               home={home}
               loading={homeLoading}
               onStart={(attemptId) => setView({ name: "attempt", attemptId })}
-              onResults={(attemptId) => setView({ name: "results", attemptId })}
-              onAnalytics={(attemptId) => setView({ name: "analytics", attemptId })}
             />
           )}
           {view.name === "results" && (
             <MeResultsView
               attemptId={view.attemptId}
-              initialOpenId={view.openQuestionId ?? null}
+              initialOpenId={null}
               onBack={goHome}
-              onAnalytics={(attemptId) => setView({ name: "analytics", attemptId })}
-            />
-          )}
-          {view.name === "analytics" && (
-            <MeAnalyticsView
-              attemptId={view.attemptId}
-              onBack={goHome}
-              onOpenAttempt={(attemptId) => setView({ name: "analytics", attemptId })}
-              onReview={(attemptId, questionId) =>
-                setView({ name: "results", attemptId, openQuestionId: questionId })
-              }
             />
           )}
         </>
@@ -212,14 +196,10 @@ function MeHomeView({
   home,
   loading,
   onStart,
-  onResults,
-  onAnalytics,
 }: {
   home: MeHome | undefined;
   loading: boolean;
   onStart: (attemptId: number) => void;
-  onResults: (attemptId: number) => void;
-  onAnalytics: (attemptId: number) => void;
 }) {
   if (loading || !home) {
     return (
@@ -238,7 +218,6 @@ function MeHomeView({
     );
   }
 
-  const submitted = home.attempts.filter((a) => a.status === "submitted");
   const validTill = new Date(`${home.validTill}T00:00:00`).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
@@ -259,45 +238,6 @@ function MeHomeView({
           <MeTestCard key={t.slug} test={t} onStart={onStart} />
         ))}
       </div>
-
-      {submitted.length > 0 && (
-        <section className={`${CARD} mt-6 p-5`} aria-label="Re-attempt history">
-          <div className="flex items-baseline gap-3">
-            <h3 className="text-lg font-semibold">Re-attempt history</h3>
-            <span className="text-sm text-[var(--ink-dim)]">
-              {submitted.length} {submitted.length === 1 ? "attempt" : "attempts"}
-            </span>
-          </div>
-          <ul className="mt-2 divide-y divide-[rgba(var(--ink-rgb),0.1)]">
-            {submitted.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center gap-3 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">
-                    {a.testTitle.split(":")[0]} · {modeLabel(a.mode)}
-                  </p>
-                  <p className="mt-0.5 text-xs text-[var(--ink-dim)]">
-                    {fmtDate(a.startedAt)} · {a.questionCount} questions
-                    {a.timeUsedSecs != null && ` · ${fmtClock(a.timeUsedSecs)} used`}
-                  </p>
-                </div>
-                <p className="font-mono text-xs text-[var(--ink-dim)]" style={{ fontFamily: "var(--mono)" }}>
-                  {a.correctCount}✓ {a.incorrectCount}✗ {a.skippedCount}–
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onAnalytics(a.id)}
-                  className="rounded-full px-3 py-1.5 text-sm font-semibold text-[var(--lavdeep)]"
-                >
-                  Analytics
-                </button>
-                <button type="button" onClick={() => onResults(a.id)} className={BTN_GHOST}>
-                  View Result
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </>
   );
 }
@@ -957,12 +897,10 @@ function MeResultsView({
   attemptId,
   initialOpenId,
   onBack,
-  onAnalytics,
 }: {
   attemptId: number;
   initialOpenId: number | null;
   onBack: () => void;
-  onAnalytics: (attemptId: number) => void;
 }) {
   const results = useQuery({
     queryKey: ["me-results", attemptId],
@@ -981,33 +919,31 @@ function MeResultsView({
   }
 
   const a = data.attempt;
-  const fixedCount = data.items.filter((i) => fixBadge(i)?.label.startsWith("Fixed")).length;
-  const stillCount = data.items.filter((i) => fixBadge(i)?.label.startsWith("Still")).length;
   const filters: { key: string; label: string; match: (i: MeResultItem) => boolean }[] = [
-    { key: "all", label: `All (${data.items.length})`, match: () => true },
+    { key: "all", label: "All", match: () => true },
     {
       key: "correct",
-      label: `Correct (${data.items.filter((i) => i.outcome === "correct").length})`,
+      label: "Correct",
       match: (i) => i.outcome === "correct",
     },
     {
       key: "incorrect",
-      label: `Wrong (${data.items.filter((i) => i.outcome === "incorrect").length})`,
+      label: "Wrong",
       match: (i) => i.outcome === "incorrect",
     },
     {
       key: "skipped",
-      label: `Skipped (${data.items.filter((i) => i.outcome === "skipped").length})`,
+      label: "Skipped",
       match: (i) => i.outcome === "skipped",
     },
     {
       key: "fixed",
-      label: `Fixed (${fixedCount})`,
+      label: "Fixed",
       match: (i) => fixBadge(i)?.label.startsWith("Fixed") ?? false,
     },
     {
       key: "still",
-      label: `Still wrong (${stillCount})`,
+      label: "Still wrong",
       match: (i) => fixBadge(i)?.label.startsWith("Still") ?? false,
     },
   ];
@@ -1029,29 +965,6 @@ function MeResultsView({
           {a.timeUsedSecs != null && ` · finished in ${fmtClock(a.timeUsedSecs)}`}
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <p className="text-base" style={{ fontFamily: "var(--mono)" }}>
-            <span className="text-[var(--greendeep)]">{a.correctCount} correct</span>
-            {" · "}
-            <span className="text-[var(--bad)]">{a.incorrectCount} wrong</span>
-            {" · "}
-            <span>{a.skippedCount} skipped</span>
-            {fixedCount > 0 && (
-              <>
-                {" · "}
-                <span className="text-[var(--greendeep)]">{fixedCount} fixed</span>
-              </>
-            )}
-            {stillCount > 0 && (
-              <>
-                {" · "}
-                <span className="text-[var(--bad)]">{stillCount} still wrong</span>
-              </>
-            )}
-          </p>
-          <span className="flex-1" />
-          <button type="button" onClick={() => onAnalytics(attemptId)} className={BTN_PRIMARY}>
-            View Analytics
-          </button>
           <button type="button" onClick={onBack} className={BTN_GHOST}>
             All tests
           </button>
@@ -1173,353 +1086,6 @@ function MeResultDetail({ item }: { item: MeResultItem }) {
         <p className="mt-3 text-xs text-[var(--ink-dim)]" style={{ fontFamily: "var(--mono)" }}>
           Time on this question: {fmtClock(item.timeSpentSecs)}
         </p>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Analytics — outcome split, accuracy, time usage, time-per-question
-// distribution, question grid into the review, slowest questions, and
-// this test's re-attempt history. Computed from the re-attempt itself.
-// ---------------------------------------------------------------------------
-
-const OUTCOME_COLOR: Record<MeAnalyticsItem["outcome"], string> = {
-  correct: "var(--pal-answered)",
-  incorrect: "var(--pal-notanswered)",
-  skipped: "var(--pal-skipped)",
-};
-
-function OutcomeDonut({ correct, incorrect, skipped }: { correct: number; incorrect: number; skipped: number }) {
-  const total = Math.max(1, correct + incorrect + skipped);
-  const r = 52;
-  const c = 2 * Math.PI * r;
-  const parts: { value: number; color: string; label: string }[] = [
-    { value: correct, color: OUTCOME_COLOR.correct, label: "Correct" },
-    { value: incorrect, color: OUTCOME_COLOR.incorrect, label: "Wrong" },
-    { value: skipped, color: OUTCOME_COLOR.skipped, label: "Skipped" },
-  ];
-  let acc = 0;
-  return (
-    <div className="flex items-center gap-5">
-      <svg
-        width="132"
-        height="132"
-        viewBox="0 0 132 132"
-        role="img"
-        aria-label={`Correct ${correct}, wrong ${incorrect}, skipped ${skipped}`}
-        className="shrink-0"
-      >
-        <circle cx="66" cy="66" r={r} fill="none" style={{ stroke: "var(--trackbg)" }} strokeWidth="16" />
-        {parts.map((p) => {
-          const frac = p.value / total;
-          const dash = frac * c;
-          const offset = -acc * c;
-          acc += frac;
-          if (p.value === 0) return null;
-          return (
-            <circle
-              key={p.label}
-              cx="66"
-              cy="66"
-              r={r}
-              fill="none"
-              style={{ stroke: p.color }}
-              strokeWidth="16"
-              strokeDasharray={`${Math.max(0, dash - 2)} ${c - dash + 2}`}
-              strokeDashoffset={offset}
-              transform="rotate(-90 66 66)"
-            />
-          );
-        })}
-        <text x="66" y="62" textAnchor="middle" style={{ fill: "var(--ink)", fontSize: 20, fontWeight: 800 }}>
-          {correct + incorrect + skipped}
-        </text>
-        <text x="66" y="80" textAnchor="middle" style={{ fill: "var(--ink-dim)", fontSize: 10, fontWeight: 600 }}>
-          QUESTIONS
-        </text>
-      </svg>
-      <ul className="space-y-2 text-sm">
-        {parts.map((p) => (
-          <li key={p.label} className="flex items-center gap-2">
-            <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: p.color }} aria-hidden="true" />
-            <span className="w-16">{p.label}</span>
-            <span className="font-semibold" style={{ fontFamily: "var(--mono)" }}>{p.value}</span>
-            <span className="text-xs text-[var(--ink-dim)]" style={{ fontFamily: "var(--mono)" }}>
-              {Math.round((p.value / total) * 100)}%
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-const TIME_BUCKETS: { label: string; max: number }[] = [
-  { label: "Under 30s", max: 30 },
-  { label: "30s – 1 min", max: 60 },
-  { label: "1 – 2 min", max: 120 },
-  { label: "2 – 3 min", max: 180 },
-  { label: "Over 3 min", max: Number.POSITIVE_INFINITY },
-];
-
-function MeAnalyticsView({
-  attemptId,
-  onBack,
-  onOpenAttempt,
-  onReview,
-}: {
-  attemptId: number;
-  onBack: () => void;
-  onOpenAttempt: (attemptId: number) => void;
-  onReview: (attemptId: number, questionId: number) => void;
-}) {
-  const analytics = useQuery({
-    queryKey: ["me-analytics", attemptId],
-    queryFn: () => api.meGetAnalytics({ attemptId }),
-  });
-  const data = analytics.data;
-
-  if (analytics.isPending || !data) {
-    return (
-      <div className="empty" style={{ marginTop: 22 }}>
-        <b>{analytics.error ? `Could not load analytics: ${String(analytics.error)}` : "Loading analytics…"}</b>
-      </div>
-    );
-  }
-
-  const a = data.attempt;
-  const correct = a.correctCount ?? 0;
-  const incorrect = a.incorrectCount ?? 0;
-  const skipped = a.skippedCount ?? 0;
-  const attempted = correct + incorrect;
-  // Net accuracy under the test's own +2 / −0.66 marking — it can
-  // go below 0% when wrong answers outweigh right ones.
-  const accuracy = netAccuracyValue(correct, attempted) ?? 0;
-  const timeUsed = a.timeUsedSecs ?? data.items.reduce((n, i) => n + i.timeSpentSecs, 0);
-  const timePct = data.durationSecs > 0 ? Math.min(100, Math.round((timeUsed / data.durationSecs) * 100)) : 0;
-  const avgPerQ = a.questionCount > 0 ? timeUsed / a.questionCount : 0;
-  const pacePerQ = a.questionCount > 0 ? data.durationSecs / a.questionCount : 0;
-
-  const buckets = TIME_BUCKETS.map((b, idx) => {
-    const lo = idx === 0 ? -1 : (TIME_BUCKETS[idx - 1]?.max ?? 0);
-    const inBucket = data.items.filter((i) => i.timeSpentSecs > lo && i.timeSpentSecs <= b.max);
-    return {
-      label: b.label,
-      total: inBucket.length,
-      correct: inBucket.filter((i) => i.outcome === "correct").length,
-      incorrect: inBucket.filter((i) => i.outcome === "incorrect").length,
-      skipped: inBucket.filter((i) => i.outcome === "skipped").length,
-    };
-  });
-  const maxBucket = Math.max(1, ...buckets.map((b) => b.total));
-
-  const slowest = [...data.items]
-    .filter((i) => i.timeSpentSecs > 0)
-    .sort((x, y) => y.timeSpentSecs - x.timeSpentSecs)
-    .slice(0, 5);
-
-  const statCards: { label: string; value: string; sub: string }[] = [
-    { label: "Net accuracy", value: `${accuracy.toFixed(1)}%`, sub: `${correct} of ${attempted} attempted correct · +2 / −0.66 marking` },
-    { label: "Attempted", value: `${attempted} / ${a.questionCount}`, sub: `${skipped} skipped` },
-    { label: "Time used", value: fmtClock(timeUsed), sub: `of ${fmtClock(data.durationSecs)} allotted · ${timePct}%` },
-    { label: "Avg per question", value: fmtClock(Math.round(avgPerQ)), sub: `portal pace ${fmtClock(Math.round(pacePerQ))} per question` },
-  ];
-
-  return (
-    <div className="pt-5">
-      <section className="rounded-[22px] bg-[var(--herograd)] p-5 shadow-[var(--cardshadow)] sm:p-6" aria-label="Test analytics">
-        <div
-          className="text-[0.66rem] font-semibold uppercase text-[var(--ink-dim)]"
-          style={{ fontFamily: "var(--mono)", letterSpacing: "0.18em" }}
-        >
-          Test Analytics · Made Easy re-attempt
-        </div>
-        <h3 className="mt-1 text-xl font-semibold leading-snug sm:text-2xl">{a.testTitle.split(":")[0]}</h3>
-        <p className="mt-1 text-sm text-[var(--ink-dim)]">
-          {modeLabel(a.mode)} re-attempt · {fmtDate(a.startedAt)}
-          {a.timeUsedSecs != null && ` · finished in ${fmtClock(a.timeUsedSecs)}`}
-        </p>
-        <div className="mt-4">
-          <button type="button" onClick={onBack} className={BTN_GHOST}>
-            ← All tests
-          </button>
-        </div>
-      </section>
-
-      <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {statCards.map((s) => (
-          <div key={s.label} className={`${CARD} p-4`}>
-            <p
-              className="text-[11px] font-bold uppercase text-[var(--ink-dim)]"
-              style={{ fontFamily: "var(--mono)", letterSpacing: "0.12em" }}
-            >
-              {s.label}
-            </p>
-            <p className="mt-1 text-2xl font-extrabold">{s.value}</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-[var(--ink-dim)]">{s.sub}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-2">
-        <section className={`${CARD} p-5`} aria-label="Performance summary">
-          <h3 className="text-base font-semibold">Performance summary</h3>
-          <div className="mt-3">
-            <OutcomeDonut correct={correct} incorrect={incorrect} skipped={skipped} />
-          </div>
-          <div className="mt-4 border-t border-[rgba(var(--ink-rgb),0.1)] pt-3">
-            <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-dim)]">
-              <span>Time used</span>
-              <span style={{ fontFamily: "var(--mono)" }}>
-                {fmtClock(timeUsed)} / {fmtClock(data.durationSecs)}
-              </span>
-            </div>
-            <div
-              className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[var(--trackbg)]"
-              role="progressbar"
-              aria-valuenow={timePct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Share of allotted time used"
-            >
-              <div className="h-full bg-[var(--greendeep)]" style={{ width: `${timePct}%` }} />
-            </div>
-          </div>
-        </section>
-
-        <section className={`${CARD} p-5`} aria-label="Time spent per question">
-          <h3 className="text-base font-semibold">Time spent per question</h3>
-          <div className="mt-3 space-y-3">
-            {buckets.map((b) => (
-              <div key={b.label}>
-                <div className="flex items-baseline justify-between text-xs">
-                  <span className="font-medium">{b.label}</span>
-                  <span className="text-[var(--ink-dim)]" style={{ fontFamily: "var(--mono)" }}>
-                    {b.total} questions
-                  </span>
-                </div>
-                <div
-                  className="mt-1 flex h-4 overflow-hidden rounded bg-[var(--trackbg)]"
-                  role="img"
-                  aria-label={`${b.label}: ${b.correct} correct, ${b.incorrect} wrong, ${b.skipped} skipped`}
-                >
-                  {(
-                    [
-                      ["correct", b.correct],
-                      ["incorrect", b.incorrect],
-                      ["skipped", b.skipped],
-                    ] as const
-                  ).map(([outcome, n]) =>
-                    n > 0 ? (
-                      <div key={outcome} className="h-full" style={{ width: `${(n / maxBucket) * 100}%`, background: OUTCOME_COLOR[outcome] }} />
-                    ) : null,
-                  )}
-                </div>
-              </div>
-            ))}
-            <p className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-[11px] text-[var(--ink-dim)]">
-              {(["correct", "incorrect", "skipped"] as const).map((o) => (
-                <span key={o} className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm" style={{ background: OUTCOME_COLOR[o] }} aria-hidden="true" />
-                  {o === "correct" ? "Correct" : o === "incorrect" ? "Wrong" : "Skipped"}
-                </span>
-              ))}
-            </p>
-          </div>
-        </section>
-      </div>
-
-      <section className={`${CARD} mt-5 p-5`} aria-label="Question-wise analysis">
-        <h3 className="text-base font-semibold">Question-wise analysis</h3>
-        <p className="mt-1 text-xs text-[var(--ink-dim)]">Tap a question to open it in the review.</p>
-        <div className="mt-3 grid grid-cols-8 gap-1.5 sm:grid-cols-10 md:grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))]">
-          {data.items.map((item) => (
-            <button
-              key={item.questionId}
-              type="button"
-              onClick={() => onReview(attemptId, item.questionId)}
-              aria-label={`Question ${item.number}, ${item.outcome}, ${fmtClock(item.timeSpentSecs)} spent — open in review`}
-              className="flex h-9 items-center justify-center rounded-md text-xs font-semibold text-white"
-              style={{ background: OUTCOME_COLOR[item.outcome], fontFamily: "var(--mono)" }}
-            >
-              {item.number}
-            </button>
-          ))}
-        </div>
-        {slowest.length > 0 && (
-          <div className="mt-5 border-t border-[rgba(var(--ink-rgb),0.1)] pt-4">
-            <p
-              className="text-[11px] font-bold uppercase text-[var(--ink-dim)]"
-              style={{ fontFamily: "var(--mono)", letterSpacing: "0.12em" }}
-            >
-              Most time spent
-            </p>
-            <ul className="mt-2 divide-y divide-[rgba(var(--ink-rgb),0.08)]">
-              {slowest.map((item) => (
-                <li key={item.questionId}>
-                  <button type="button" onClick={() => onReview(attemptId, item.questionId)} className="flex w-full items-center gap-3 py-2 text-left text-sm">
-                    <span className="font-semibold" style={{ fontFamily: "var(--mono)" }}>
-                      Q{item.number}
-                    </span>
-                    <span
-                      className={
-                        item.outcome === "correct"
-                          ? "text-[var(--greendeep)]"
-                          : item.outcome === "incorrect"
-                            ? "text-[var(--bad)]"
-                            : "text-[var(--ink-dim)]"
-                      }
-                    >
-                      {item.outcome === "correct" ? "✓ Correct" : item.outcome === "incorrect" ? "✗ Wrong" : "– Skipped"}
-                    </span>
-                    <span className="ml-auto text-xs text-[var(--ink-dim)]" style={{ fontFamily: "var(--mono)" }}>
-                      {fmtClock(item.timeSpentSecs)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
-
-      {data.history.length > 1 && (
-        <section className={`${CARD} mt-5 p-5`} aria-label="Your re-attempts of this test">
-          <h3 className="text-base font-semibold">Your re-attempts of this test</h3>
-          <ul className="mt-2 divide-y divide-[rgba(var(--ink-rgb),0.08)]">
-            {data.history.map((h) => {
-              const hAttempted = (h.correctCount ?? 0) + (h.incorrectCount ?? 0);
-              const hAccuracy = (netAccuracyValue(h.correctCount ?? 0, hAttempted) ?? 0).toFixed(1);
-              const isCurrent = h.id === attemptId;
-              return (
-                <li key={h.id} className={`flex flex-wrap items-center gap-3 py-3 ${isCurrent ? "rounded-xl bg-[var(--lavsoft)] px-3" : ""}`}>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold">
-                      {modeLabel(h.mode)}
-                      {isCurrent && (
-                        <span className="ml-2 rounded bg-[var(--ink)] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--onink)]">
-                          This attempt
-                        </span>
-                      )}
-                    </p>
-                    <p className="mt-0.5 text-xs text-[var(--ink-dim)]">
-                      {fmtDate(h.startedAt)} · {h.questionCount} questions · accuracy {hAccuracy}%
-                    </p>
-                  </div>
-                  <p className="text-xs text-[var(--ink-dim)]" style={{ fontFamily: "var(--mono)" }}>
-                    {h.correctCount}✓ {h.incorrectCount}✗ {h.skippedCount}–
-                  </p>
-                  {!isCurrent && (
-                    <button type="button" onClick={() => onOpenAttempt(h.id)} className={BTN_GHOST}>
-                      Analytics
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
       )}
     </div>
   );
