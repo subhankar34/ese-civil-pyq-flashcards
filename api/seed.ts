@@ -25,9 +25,9 @@
 //     -e "import('./api/seed.ts').then(m => m.seedOnce())" — see
 //   scripts/test-actions.mjs, which exercises the same path.
 
-import { store as defaultStore } from "./lib/store.ts";
-import type { Store } from "./lib/store.ts";
-import { findNotesPdfDir, seedMeContent, seedNotesPdfs } from "./lib/seedContent.ts";
+import { store as defaultStore } from "./lib/store.js";
+import type { Store } from "./lib/store.js";
+import { findNotesPdfDir, seedMeContent, seedNotesPdfs } from "./lib/seedContent.js";
 
 export interface SeedResult {
   ok: boolean;

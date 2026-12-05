@@ -21,8 +21,8 @@
 
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { isSafeVisitorId, store as defaultStore } from "./lib/store.ts";
-import type { Store } from "./lib/store.ts";
+import { isSafeVisitorId, store as defaultStore } from "./lib/store.js";
+import type { Store } from "./lib/store.js";
 import {
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_CARDS,
@@ -40,11 +40,11 @@ import {
   readStagedMedia,
   stageChunk,
   stageDir,
-} from "./lib/uploads.ts";
-import type { ParsedCard, ParsedNote } from "./lib/uploads.ts";
-import { callLlm, callWebSearch, llmConfigured, searchConfigured } from "./lib/agent.ts";
-import { findNotesPdfDir, seedMeContent, seedNotesPdfs } from "./lib/seedContent.ts";
-import type { MeQuestionRow, MeTestRow, NotesPdfRow } from "./lib/seedContent.ts";
+} from "./lib/uploads.js";
+import type { ParsedCard, ParsedNote } from "./lib/uploads.js";
+import { callLlm, callWebSearch, llmConfigured, searchConfigured } from "./lib/agent.js";
+import { findNotesPdfDir, seedMeContent, seedNotesPdfs } from "./lib/seedContent.js";
+import type { MeQuestionRow, MeTestRow, NotesPdfRow } from "./lib/seedContent.js";
 
 export interface ActionContext {
   store: Store;

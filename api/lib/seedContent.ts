@@ -17,7 +17,7 @@
 //     are NEVER read here, so no solution or explanation reaches the
 //     content tables, exactly as in the source.
 
-import type { Store } from "./store.ts";
+import type { Store } from "./store.js";
 import notesPdfsCatalogue from "../data/notes_pdfs.json" with { type: "json" };
 import meTest23Raw from "../data/test-23.json" with { type: "json" };
 import meTest24Raw from "../data/test-24.json" with { type: "json" };

@@ -26,10 +26,10 @@
 //
 // No auth — run once by the coordinator after deploy.
 
-import { store as defaultStore } from "./lib/store.ts";
-import type { Store } from "./lib/store.ts";
-import { NOTES_CATALOGUE } from "./lib/seedContent.ts";
-import type { NotesPdfRow } from "./lib/seedContent.ts";
+import { store as defaultStore } from "./lib/store.js";
+import type { Store } from "./lib/store.js";
+import { NOTES_CATALOGUE } from "./lib/seedContent.js";
+import type { NotesPdfRow } from "./lib/seedContent.js";
 
 const STAGE_ID_RE = /^[A-Za-z0-9-]{16,64}$/;
 const MAX_CHUNK_CHARS = 1_500_000;
