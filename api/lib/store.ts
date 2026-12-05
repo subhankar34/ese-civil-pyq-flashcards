@@ -37,6 +37,21 @@
 // those actions idempotent, or the daily meter / accuracy tracker will
 // under-count re-attempts.
 //
+// SEQUENTIAL-write hazard, found live 2026-12-05 and fixed below:
+// Vercel Blob overwrites are eventually consistent — after a `put` to
+// an existing key, a `head`+fetch read can keep returning the PREVIOUS
+// version for several seconds (observed: >5 s, repeatedly). A
+// read-modify-write that runs while the previous write is still
+// invisible therefore bases its write on a stale snapshot and silently
+// drops the intervening rows. A live probe proved it: 5 Made Easy
+// answers saved 5 s apart, 2 of the 5 selections were permanently lost
+// (submit read 3/5; still 3/5 on re-read 30 s later). So `writeJson`
+// now polls until the fresh value is readable (or a short budget
+// expires) before returning — sequential writes are then safe, because
+// the next action's read sees the previous write. Concurrent in-flight
+// requests can still race; only the client-side serialisation covers
+// that, as before.
+//
 // Blob reads use `cache: 'no-store'` (no stale CDN reads after a write)
 // and `put` uses `addRandomSuffix: false, allowOverwrite: true,
 // cacheControlMaxAge: 0` so a table key always holds the latest value.
@@ -182,6 +197,23 @@ export function createBlobStore(): Store {
         cacheControlMaxAge: 0,
         contentType: "application/json",
       });
+      // Write-verify: Blob overwrites are eventually consistent, so a
+      // read issued right after this put can still return the previous
+      // version for seconds. The next read-modify-write would then base
+      // its write on a stale snapshot and silently drop this write's
+      // rows (proved live: 2 of 5 Made Easy answers lost at 5 s gaps).
+      // Poll the same read path until the fresh value is visible (or
+      // the budget expires) so sequential writes are safe. Bounded at
+      // 5 s so the action stays well inside the function timeout; the
+      // common case converges on the first poll (~100 ms).
+      const want = JSON.stringify(value);
+      const deadline = Date.now() + 5000;
+      for (;;) {
+        const seen = await backend.readJson(key);
+        if (seen !== null && JSON.stringify(seen) === want) return;
+        if (Date.now() >= deadline) return;
+        await new Promise((r) => setTimeout(r, 400));
+      }
     },
     async putBlob(key: string, data: Uint8Array, contentType: string): Promise<string> {
       const { put } = await import("@vercel/blob");
