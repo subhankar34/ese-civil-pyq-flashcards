@@ -3613,12 +3613,12 @@
    "subjName": "Strength of Materials",
    "year": 2018,
    "q": 108,
-   "stem": "Consider the following statements with regard to Soil Testing: 1. The origin and pole are at the same point in",
+   "stem": "Consider the following statements with regard to Soil Testing: 1. The origin and pole are at the same point in a Mohr’s circle 2. The shear stress is maximum on the failure plane 3. Mohr’s circle drawn with data from an unconfined compression test passes through the origin 4. Maximum shear stress occurs on a plane inclined at 45° to the principal plane Which of the above statements are correct?",
    "theory": "Subtopic: SOM - Shear stress, centroid/MI & combined stress - Shear stress: tau = V.Q/(I.b); it is maximum at the neutral axis and zero at the extreme fibres for a beam. tau_max/tau_avg is 3/2 for a rectangle/square and 4/3 for a circle; for a triangle tau_max/tau_avg is 3/2 and tau at the neutral axis is 4/3 of the average. (Notes: 02 SOM, Sec. 12 Shearing stress) Centroid and moment of inertia: I for a rectangle about its centroidal axis is b.d^3/12; parallel axis theorem I = I_c + A.h^2. (Notes: 02 SOM, Sec. 9 Centroid and MI of plane area) Combined stress: direct + bending stress sigma = P/A +/- M.y/I; no tension at the base requires eccentricity e <= b/6 (middle-third rule) - for a masonry chimney of base width b, that limits the height for a given wind pressure. (Notes: 02 SOM, Sec. 11 Bending stress; Sec. 2 Simple stress and strains) [Notes: Sec. 9 Centroid and MI of plane area, Sec. 11 Bending stress, Sec. 12 Shearing stress]",
    "back": "Answer: C - For the unconfined compression test, the Mohr circle passes through the origin: sigma_3 = 0 and sigma_1 = q_u, and the failure envelope gives C_u = tau_max = q_u/2. (The remaining statements are judged against this Mohr circle for a typical soil at failure.) [key status not stated in v3 - web-sourced; source: IES Master - Explanation of Civil Engg. Prelims Paper-II (ESE-2018), Set B (via Education Observer forum)]",
    "ans": "C",
    "options": [
-    "Mohr’s circle 2. The shear stress is maximum on the failure plane 3. Mohr’s circle drawn with data from an unconfined compression test passes through the origin 4. Maximum shear stress occurs on a plane inclined at 45° to the principal plane Which of the above statements are correct? (a) 1 and 2 only",
+    "1 and 2 only",
     "2 and 3 only",
     "3 and 4 only",
     "1 and 4 only"
@@ -9613,15 +9613,15 @@
    "subjName": "Construction Planning & Management",
    "year": 2024,
    "q": 86,
-   "stem": "Consider the following statements regarding the behavior of a column under a compression load: 1. The stress-strain properties do not remain constant throughout the section. 2. Residual stresses due to cooling after rolling the steel section and those imposed by welding during construction exist in the section before loading. 3. Due to construction details, the load is perfectly concentric and the end conditions will not vary from case to case.",
+   "stem": "Consider the following statements regarding the behavior of a column under a compression load: 1. The stress-strain properties do not remain constant throughout the section. 2. Residual stresses due to cooling after rolling the steel section and those imposed by welding during construction exist in the section before loading. 3. Due to construction details, the load is perfectly concentric and the end conditions will not vary from case to case. Which of the above statements is/are correct?",
    "theory": "A real column under compression does not behave like an ideal concentric column: the stress-strain properties do not remain constant throughout the section, and residual stresses from cooling after rolling the steel section and from welding during construction already exist in the section before loading. The load is not perfectly concentric and the end conditions do vary from case to case, so those idealisations are not correct. [no notes section found - theory from v3 explanation]",
    "back": "Answer: A - For a column under compression load: (1) the stress-strain properties do not remain constant throughout the section; (2) residual stresses due to cooling after rolling the steel section and those imposed by welding during construction exist in the section before loading. Statement 3 (the load is perfectly concentric and the end conditions will not vary from case to case) is not correct. Hence 1 and 2 only. [key status not stated in v3 - web-sourced; source: PW (GATE Wallah) ESE 2024 Paper-II Detailed Solution]",
    "ans": "A",
    "options": [
     "1 and 2",
     "1 only",
-    "2 only (d)1and 3",
-    "Which of the above statements is/are correct?"
+    "2 only",
+    "1 and 3"
    ]
   },
   {
@@ -10494,12 +10494,12 @@
    "subjName": "Fluid Mechanics",
    "year": 2018,
    "q": 77,
-   "stem": "Consider the following statements regarding turbines: 1. The main function of a governor is to maintain a constant speed even as the load on the turbine fluctuates 2. In the case of Pelton turbines, the governor closes or opens the wicket gates 3. In the case of Francis turbines, the governor opens or closes the needle valve 4. In the case of",
+   "stem": "Consider the following statements regarding turbines: 1. The main function of a governor is to maintain a constant speed even as the load on the turbine fluctuates 2. In the case of Pelton turbines, the governor closes or opens the wicket gates 3. In the case of Francis turbines, the governor opens or closes the needle valve 4. In the case of a Kaplan turbine, the governor swings the runner blades appropriately in addition to further closing or further opening of the wicket gates. Which of the above statements are correct?",
    "theory": "Subtopic: Impact of jets, turbines and pumps - Jet on a moving vane: work done per second = rho*Q*(V-u)*u*(1 - cos(beta)) for a curved vane, maximum when u = V/2 for a flat plate; for a series of vanes use the same form with the jet discharge. (Notes: 12. Impact of jets) Pelton wheel (impulse, high head): jet velocity V = sqrt(2*g*H); power = rho*Q*(V-u)*(1+K*cos(theta))*u; governing by needle valve (spear). Francis (medium head, reaction): governing by guide vanes/wicket gates. Kaplan (low head, axial, adjustable blades): double regulation - guide vanes plus blade angle. (Notes: 13. TURBINES; 15. Miscellaneous) Turbine specific speed N_s = N*sqrt(P)/H^(5/4); Francis N_s about 60-300, Pelton low, Kaplan high. Overall efficiency = hydraulic x mechanical x volumetric; draft tube permits a suction head at the runner exit and lets the turbine sit above the tailrace. (Notes: 13. b) Efficiencies of turbine; 13. f) Draft tube; 13. g) Specific speed) [Notes: 12. Impact of jets, 13. TURBINES, 14. Pumps, 15. Miscellaneous]",
    "back": "Answer: D - In pelton turbine governing action is through regulation of needle valve. In case of reduced load needle in the nozzle start moving forwards along with reduction in the area of openings and when loads increases, needle in the nozzle is pulled back to cause increase in the area of opening. In francis turbine, governing is done through the regulation of guide vane by closing and opening the wicket gate, the area of flow is decreased or increased correspondingly. In Kaplan turbine we have double control guide vane which controls flow and inlet angle and individual blades can also be rotated about their respective axis. [key status not stated in v3 - web-sourced; source: IES Master - Explanation of Civil Engg. Prelims Paper-II (ESE-2018), Set B (via Education Observer forum)]",
    "ans": "D",
    "options": [
-    "Kaplan turbine, the governor swings the runner blades appropriately in addition to further closing or further opening of the wicket gates Which of the above statements are corrcct? (a)1and 3only",
+    "1 and 3 only",
     "2 and 4 only",
     "2 and 3 only",
     "1 and 4 only"
