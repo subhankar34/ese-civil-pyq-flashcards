@@ -30,6 +30,7 @@ import {
 import { REDUCED_MOTION } from "./lib/ui";
 import { onAccentColor } from "./lib/fluid";
 import { ALL, applyTags, uploadedToCard, todayStr, type Card } from "./lib/deck";
+import type { CurrentCardContext } from "./lib/agent";
 import {
 EMPTY_SESSION,
 isMultiPalette,
@@ -361,6 +362,9 @@ export function App() {
   const [meAttemptLive, setMeAttemptLive] = useState(false);
   const [doubtPrefill, setDoubtPrefill] = useState("");
   const [doubtNonce, setDoubtNonce] = useState(0);
+  // The card the assistant was opened from, if any — sent with the
+  // agentChat request so the assistant can act on "this card".
+  const [doubtCard, setDoubtCard] = useState<CurrentCardContext | null>(null);
   const nonceRef = useRef(0);
 
   // ---- focus guard state: the leave counter itself is server state
@@ -842,8 +846,9 @@ export function App() {
     setCommand({ cmd, nonce: nonceRef.current });
     setView("app");
   };
-  const openDoubt = (prefill: string) => {
+  const openDoubt = (prefill: string, card?: CurrentCardContext) => {
     setDoubtPrefill(prefill);
+    setDoubtCard(card ?? null);
     setDoubtNonce((n) => n + 1);
     setDoubtOpen(true);
   };
@@ -1033,6 +1038,7 @@ export function App() {
         open={doubtOpen}
         prefill={doubtPrefill}
         prefillNonce={doubtNonce}
+        currentCard={doubtCard}
         uploadedCards={uploadedCards}
         uploadedNotes={uploadedNotes}
         onClose={() => setDoubtOpen(false)}

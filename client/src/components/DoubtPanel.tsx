@@ -1,31 +1,42 @@
-// AI assistant panel ("Ask AI"). It does exactly two things, and
-// nothing else: (1) answer doubts and explain topics — the agentChat
-// action reasons over evidence retrieved from the notes by lib/doubt
+// AI assistant panel ("Ask AI"). Three things, and nothing else:
+// (1) answer doubts and explain topics — the agentChat action
+// reasons over evidence retrieved from the notes by lib/doubt
 // and must cite it; while the user's internet permission is on (the
 // "Web answers" toggle below the mode buttons, saved server-side),
 // the action also searches the live web, so a topic the notes don't
 // cover can still be answered from cited web sources instead of a
 // plain "not in your notes" — and (2) generate one new practice
 // question from the notes evidence, shown with its answer behind a
-// reveal. There is no navigation, no plan/progress reporting and no
+// reveal — and (3) make changes the user asks for (theme, colours,
+// planner, daily subjects, breaks, marking/re-tagging the card in
+// front of them), executed server-side through the normal actions
+// on this visitor's state only, with the reply saying what changed.
+// Destructive changes need the user to confirm in the conversation
+// first. There is no navigation, no plan/progress reporting and no
 // other capability. The conversation is persisted on the server
 // through props.api exactly like the old doubt history. If the model
-// call fails, a local fallback keeps both jobs working: answers fall
-// back to the deterministic notes answer (lib/doubt's buildAnswer)
-// and question generation falls back to the deck's own generator
-// (lib/agent's localQuestionHtml, built purely from notes content).
+// call fails, a local fallback keeps doubts and question generation
+// working: answers fall back to the deterministic notes answer
+// (lib/doubt's buildAnswer) and question generation falls back to
+// the deck's own generator (lib/agent's localQuestionHtml, built
+// purely from notes content); a change request made offline is told
+// plainly it needs a connection.
 
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import { agentEvidence, buildAnswer } from "../lib/doubt";
 import {
 agentEvidencePayload,
 generatedQuestionHtml,
 localQuestionHtml,
+looksLikeChangeRequest,
 replyHtml,
 webSourcesHtml,
 } from "../lib/agent";
+import type { CurrentCardContext } from "../lib/agent";
 import type { Card, NoteSection } from "../lib/deck";
+import { todayStr } from "../lib/deck";
 import type { ProgressApi } from "../lib/progress";
 import { Html } from "../lib/ui";
 
@@ -36,6 +47,7 @@ const ANSWER_CHIPS = [
   "Difference between CPM and PERT",
   "Formula for critical depth",
   "Why does C3A cause flash setting?",
+  "Change theme to dark",
 ];
 
 const GENERATE_CHIPS = [
@@ -47,12 +59,13 @@ const GENERATE_CHIPS = [
 
 function greetingHtml(webAccess: boolean): string {
   return (
-    "<p><b>I'm your AI assistant — I do two things.</b></p>" +
+    "<p><b>I'm your AI assistant — I do three things.</b></p>" +
     "<p><b>Answer doubts:</b> ask anything — a topic (“bearing capacity”), a formula, a difference (“difference between CPM and PERT”), a reason (“why does C3A cause flash setting”), an IS code. Answers come first from your notes and cite the source" +
     (webAccess
       ? "; when your notes don't cover a topic, I search the web and answer from there instead, saying so and linking the sources I used.</p>"
       : "; if a topic isn't covered, I'll say so plainly. Web answers are off — turn them on below to let me search the internet too.</p>") +
     "<p><b>Generate questions:</b> switch to “Generate a question”, name a topic, and I'll write one new ESE-style question from your notes — attempt it, then reveal the answer and explanation.</p>" +
+    "<p><b>Make changes:</b> ask me to change things — “change theme to dark”, “set today's subjects to CPM and Fluid Mechanics”, “mark this card got it”, “re-tag this card as SOM”. I do it and say what changed. Anything destructive, like deleting an uploaded file, needs you to confirm first.</p>" +
     "<p>That's all — I don't navigate the deck or track your plan.</p>"
   );
 }
@@ -62,6 +75,9 @@ interface DoubtPanelProps {
   open: boolean;
   prefill: string;
   prefillNonce: number;
+  /** The card the panel was opened from, if any — the assistant
+   *  uses it for "this card" changes (mark it, re-tag it). */
+  currentCard: CurrentCardContext | null;
   uploadedCards: Card[];
   uploadedNotes: NoteSection[];
   onClose: () => void;
@@ -94,6 +110,7 @@ function evidenceQuery(text: string, mode: Mode): string {
 
 export function DoubtPanel(props: DoubtPanelProps) {
   const { api: progressApi, open } = props;
+  const queryClient = useQueryClient();
   const doubts = progressApi.prog.doubts;
   const webAccess = progressApi.prog.webAccess;
   const [input, setInput] = useState("");
@@ -169,16 +186,26 @@ export function DoubtPanel(props: DoubtPanelProps) {
         mode: forMode,
         evidence: agentEvidencePayload(ev),
         history,
+        currentCard: props.currentCard ?? undefined,
+        day: todayStr(),
       });
       let html = replyHtml(res.reply);
       html += webSourcesHtml(res.webSources ?? []);
       if (res.question) html += generatedQuestionHtml(res.question);
       progressApi.addDoubtTurn(q, html);
+      // A change the assistant just made (theme, mark, tag, daily
+      // subjects, …) must show immediately — refetch progress.
+      if (res.changed) void queryClient.invalidateQueries({ queryKey: ["progress"] });
     } catch {
-      // The assistant couldn't answer — keep both jobs working
-      // locally: answers use the deterministic notes answer, and
-      // question generation uses the deck's own notes-based generator.
-      if (forMode === "generate") {
+      // The assistant couldn't be reached — a change request cannot
+      // execute offline, so say so instead of answering it from the
+      // notes. Doubts and question generation keep working locally.
+      if (looksLikeChangeRequest(q)) {
+        progressApi.addDoubtTurn(
+          q,
+          "<p>That change needs a connection — I'm offline right now, so I can't make it. Try again once you're back online and I'll do it.</p>",
+        );
+      } else if (forMode === "generate") {
         const html = localQuestionHtml(props.uploadedCards);
         progressApi.addDoubtTurn(
           q,
@@ -224,20 +251,21 @@ export function DoubtPanel(props: DoubtPanelProps) {
   const chips = mode === "generate" ? GENERATE_CHIPS : ANSWER_CHIPS;
 
   return (
-    <div className="ask-panel" role="dialog" aria-modal="true" aria-label="AI assistant — answers doubts and generates questions from your notes">
+    <div className="ask-panel" role="dialog" aria-modal="true" aria-label="AI assistant — answers doubts, generates questions and makes changes">
       <div className="ask-back" onClick={props.onClose} />
       <div className="ask-sheet">
         <div className="ask-head">
           <div>
             <div className="ask-kicker">AI assistant</div>
-            <div className="ask-title">Answers &amp; new questions</div>
+            <div className="ask-title">Answers, questions &amp; changes</div>
             <div className="ask-sub">
-              Two things only: doubts answered from your notes — theory cards, formulas, data, IS codes, PYQ
+              Three things: doubts answered from your notes — theory cards, formulas, data, IS codes, PYQ
               explanations and the full notes text, with the source cited
               {webAccess
                 ? " — and, when your notes don't cover a topic, from the web, with the sources linked"
                 : ""}
-              {" "}— and new practice questions generated from the same notes.
+              {" "}— new practice questions generated from the same notes — and changes you ask for, like
+              switching the theme, setting today's subjects, or marking the card in front of you.
             </div>
           </div>
           <div className="ask-headbtns">

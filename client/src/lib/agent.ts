@@ -1,17 +1,43 @@
-// AI assistant — client side, scoped to exactly two jobs: answering
-// doubts and generating new practice questions from the notes.
+// AI assistant — client side. Three jobs: answering doubts,
+// generating new practice questions from the notes, and making
+// changes the user asks for (theme, colours, planner, daily
+// subjects, breaks, marking/re-tagging the card in front of them).
 // Answers are grounded first in the notes evidence retrieved by
 // lib/doubt; while the user's internet permission is on, the server
 // also searches the web and the answer may draw on those results —
 // the consulted sources come back with the reply and are rendered
 // below as real links (webSourcesHtml). Question generation stays
-// notes-only. There is deliberately no navigation, no plan/progress
-// context and no card-search machinery here — the assistant does not
-// guide the user around the deck or report on their progress.
+// notes-only. The assistant does not guide the user around the deck
+// or report on their progress; a change it makes is applied through
+// the normal server actions on this visitor's state only, and the
+// reply says what changed.
 
 import { esc, formatMath } from "./mathfmt";
 import { rqGenerate } from "./randomq";
 import type { Card } from "./deck";
+
+/** The card the user is looking at when they open the assistant —
+ *  sent with the agentChat request so the server can carry out
+ *  "this card" changes (mark it, re-tag it, mark the theory read). */
+export interface CurrentCardContext {
+  id: number;
+  kind: string;
+  subjName: string;
+  title: string;
+}
+
+/** Loose client-side check used only when the assistant cannot be
+ *  reached at all: a change request made offline cannot execute, so
+ *  the panel says so instead of answering it from the notes. The
+ *  server's deterministic parser (api/lib/changes.ts) is the real
+ *  decision-maker; this only shapes the offline fallback message. */
+export function looksLikeChangeRequest(text: string): boolean {
+  const t = text.toLowerCase();
+  if (!/\b(change|switch|set|make|turn|move|start|end|stop|mark|re-?tag|delete|remove|clear|enable|disable)\b/.test(t)) {
+    return false;
+  }
+  return /\b(theme|design|palette|colour|color|accent|fluid|planner|plan|subject|subjects|web|break|card|file|conversation|chat|history|dark|light|dashboard|classic)\b/.test(t);
+}
 
 /** The model's plain-text reply → safe HTML: escaped, **bold** kept,
  *  blank lines become paragraphs, single newlines line breaks. */

@@ -232,6 +232,9 @@ export interface AgentChatData {
   reply: string;
   question: GeneratedQuestion | null;
   webSources: { title: string; url: string }[];
+  /** True when the assistant executed a change (theme, mark, tag,
+   *  daily subjects, …) — the client refreshes progress then. */
+  changed?: boolean;
 }
 
 export interface ParsedCard {
@@ -305,6 +308,11 @@ export interface MeTestSummary {
   maxScore: number;
   wrongCount: number;
   wrongSkippedCount: number;
+  /** True once this visitor has submitted an attempt for the test.
+   *  The Wrong only / Wrong + skipped cards are hidden until then;
+   *  wrongCount / wrongSkippedCount come from the visitor's own
+   *  latest submitted attempt, never the original portal attempt. */
+  hasSubmittedAttempt: boolean;
   inProgressAttemptId: number | null;
 }
 
@@ -485,6 +493,11 @@ export interface ActionMap {
       mode: "answer" | "generate";
       evidence: AgentEvidence;
       history: { role: "u" | "a"; text: string }[];
+      /** The card the user is looking at, if the assistant was opened
+       *  from it — the server uses it for "this card" changes. */
+      currentCard?: { id: number; kind: string; subjName: string; title: string } | null;
+      /** Today's date (YYYY-MM-DD) for day-scoped changes. */
+      day?: string;
     };
     response: AgentChatData;
   };

@@ -1241,9 +1241,9 @@ export function Cover(props: CoverProps) {
             <div className="cov-sub">
               Your two submitted Made Easy tests, now inside the deck: Test-23 GS &amp; Engineering
               Aptitude (100 questions · 120 min) and Test-24 Engineering Discipline (150 questions ·
-              180 min). Re-attempt the full test, wrong only (41 / 102) or wrong + skipped (51 / 120) —
-              timed at portal pace with +2 / −0.66 marking, palette, mark-for-review, and review with
-              your original pick.
+              180 min). Re-attempt the full test first — then Wrong only and Wrong + skipped appear,
+              built from your own attempt here — timed at portal pace with +2 / −0.66 marking, palette,
+              mark-for-review, and review with your original pick.
               {props.meInProgress ? " A re-attempt is in progress — pick it up where you left off." : ""}
             </div>
           </div>

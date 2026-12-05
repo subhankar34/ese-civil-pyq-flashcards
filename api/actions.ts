@@ -42,7 +42,9 @@ import {
   stageDir,
 } from "./lib/uploads.js";
 import type { ParsedCard, ParsedNote } from "./lib/uploads.js";
-import { callLlm, callWebSearch, llmConfigured, searchConfigured } from "./lib/agent.js";
+import { callLlm, callLlmWithTools, callWebSearch, llmConfigured, searchConfigured } from "./lib/agent.js";
+import { CHANGE_TOOL_ACTIONS, describeChange, tryChangeIntent } from "./lib/changes.js";
+import type { ChangeCardContext } from "./lib/changes.js";
 import { findNotesPdfDir, seedMeContent, seedNotesPdfs } from "./lib/seedContent.js";
 import type { MeQuestionRow, MeTestRow, NotesPdfRow } from "./lib/seedContent.js";
 
@@ -1192,12 +1194,36 @@ Object.assign(handlers, {
     const questionRows = await ctx.store.getContent<MeQuestionRow[]>("me_questions");
     const attemptRows = await ctx.store.getTable<MeAttemptRow[]>(ctx.visitorId, "me_attempts");
     const testById = new Map(testRows.map((t) => [t.id, t]));
+    // Wrong / wrong+skipped counts come ONLY from this visitor's own
+    // submitted attempts on this site — never from the original
+    // portal attempt (origStatus). A fresh visitor sees 0 for both
+    // and no re-attempt set until they have submitted an attempt.
+    const answerRows = await ctx.store.getTable<MeAttemptAnswerRow[]>(ctx.visitorId, "me_attempt_answers");
+    const qById = new Map(questionRows.map((q) => [q.id, q]));
+    const ownCounts = (testId: number): { wrong: number; wrongSkipped: number; hasSubmitted: boolean } => {
+      const submitted = attemptRows
+        .filter((a) => a.testId === testId && a.status === "submitted")
+        .sort((a, b) => b.id - a.id);
+      const latest = submitted[0];
+      if (!latest) return { wrong: 0, wrongSkipped: 0, hasSubmitted: false };
+      let wrong = 0;
+      let wrongSkipped = 0;
+      for (const a of answerRows) {
+        if (a.attemptId !== latest.id) continue;
+        const q = qById.get(a.questionId);
+        if (!q) continue;
+        if (a.selected == null) wrongSkipped += 1;
+        else if (a.selected !== q.correctAnswer) {
+          wrong += 1;
+          wrongSkipped += 1;
+        }
+      }
+      return { wrong, wrongSkipped, hasSubmitted: true };
+    };
     const tests = [...testRows]
       .sort((a, b) => a.id - b.id)
       .map((t) => {
-        const qs = questionRows.filter((q) => q.testId === t.id);
-        const wrong = qs.filter((q) => q.origStatus === "Incorrect").length;
-        const skipped = qs.filter((q) => q.origStatus === "Skipped").length;
+        const own = ownCounts(t.id);
         const inProgress = attemptRows.find((a) => a.testId === t.id && a.status === "in_progress");
         return {
           id: t.id,
@@ -1207,8 +1233,9 @@ Object.assign(handlers, {
           totalQuestions: t.totalQuestions,
           durationMins: t.durationMins,
           maxScore: t.maxScore,
-          wrongCount: wrong,
-          wrongSkippedCount: wrong + skipped,
+          wrongCount: own.wrong,
+          wrongSkippedCount: own.wrongSkipped,
+          hasSubmittedAttempt: own.hasSubmitted,
           inProgressAttemptId: inProgress ? inProgress.id : null,
         };
       });
@@ -1232,11 +1259,32 @@ Object.assign(handlers, {
     const allQuestions = (await ctx.store.getContent<MeQuestionRow[]>("me_questions"))
       .filter((q) => q.testId === test.id)
       .sort((a, b) => a.number - b.number);
-    const picked = allQuestions.filter((q) => {
-      if (mode === "full") return true;
-      if (mode === "wrong") return q.origStatus === "Incorrect";
-      return q.origStatus !== "Correct";
-    });
+    // "Wrong only" / "Wrong + skipped" re-attempt the questions THIS
+    // visitor got wrong (or wrong/skipped) in their own latest
+    // submitted attempt on this site — never the original portal
+    // attempt's wrong set (origStatus is not read here at all).
+    let picked = allQuestions;
+    if (mode !== "full") {
+      const attempts0 = await ctx.store.getTable<MeAttemptRow[]>(ctx.visitorId, "me_attempts");
+      const latest = attempts0
+        .filter((a) => a.testId === test.id && a.status === "submitted")
+        .sort((a, b) => b.id - a.id)[0];
+      if (!latest) throw new Error("No questions in this set");
+      const qById0 = new Map(allQuestions.map((q) => [q.id, q]));
+      const latestAnswers = (await ctx.store.getTable<MeAttemptAnswerRow[]>(ctx.visitorId, "me_attempt_answers"))
+        .filter((a) => a.attemptId === latest.id);
+      const ids = new Set<number>();
+      for (const a of latestAnswers) {
+        const q = qById0.get(a.questionId);
+        if (!q) continue;
+        if (a.selected == null) {
+          if (mode === "wrong_skipped") ids.add(a.questionId);
+        } else if (a.selected !== q.correctAnswer) {
+          ids.add(a.questionId);
+        }
+      }
+      picked = allQuestions.filter((q) => ids.has(q.id));
+    }
     if (picked.length === 0) throw new Error("No questions in this set");
     const durationSecs = Math.round((test.durationMins * 60 * picked.length) / test.totalQuestions);
     const attempts = await ctx.store.getTable<MeAttemptRow[]>(ctx.visitorId, "me_attempts");
@@ -1484,14 +1532,24 @@ Object.assign(handlers, {
 });
 
 /* ================= AI assistant (agentChat) =================
-   Scoped to two jobs only: answer a doubt, generate one practice
-   question. Same system-prompt/scope rules as the source (RECON §1.9).
+   Three jobs: answer a doubt, generate one practice question, and
+   make a change the user asks for (theme, design, colours, planner,
+   daily subjects, breaks, marking/re-tagging a card). Change
+   requests are handled FIRST by the deterministic parser in
+   lib/changes.ts — with or without an LLM key — and, when a key is
+   configured, the model may also make changes through the
+   make_site_change tool in api/lib/agent.ts. Destructive actions
+   (deleting an uploaded file, clearing the conversation) need
+   explicit confirmation in the same conversation; resetting stats
+   or deleting cards is refused outright. Same system-prompt/scope
+   rules as the source otherwise (RECON §1.9).
    With an LLM key: OpenAI-compatible chat completion, structured
-   {reply, question}, 90 s timeout; web search (Tavily-compatible)
-   only in answer mode, only when web_access_pref is on, only with a
-   search key. Without a key: notes-only retrieval answer composed
-   from the client-supplied evidence (no invented content), saying
-   plainly that the assistant is in notes-only mode until a key is
+   {reply, question} in generate mode, tool-calling in answer mode,
+   90 s timeout; web search (Tavily-compatible) only in answer mode,
+   only when web_access_pref is on, only with a search key. Without
+   a key: notes-only retrieval answer composed from the
+   client-supplied evidence (no invented content), saying plainly
+   that the assistant is in notes-only mode until a key is
    configured; question generation falls back to template-based
    generation from the evidence (theory/formulas/data/codes — the
    randomq.ts style: distractors are other real values from the same
@@ -1722,11 +1780,38 @@ handlers["agentChat"] = async (ctx, args) => {
   const meta = await readMeta(ctx);
   const webOn = mode === "answer" && meta["web_access_pref"] !== "off";
 
+  // Change requests first: the deterministic parser handles the
+  // requests users actually phrase, with or without an LLM key,
+  // before any doubt answering. It executes through the same
+  // handlers, on this visitor's state only.
+  const dayRaw = typeof args["day"] === "string" ? (args["day"] as string) : "";
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(dayRaw) ? dayRaw : new Date().toISOString().slice(0, 10);
+  const ccRaw = args["currentCard"];
+  const ccObj = (ccRaw && typeof ccRaw === "object" ? ccRaw : {}) as Record<string, unknown>;
+  const currentCard: ChangeCardContext | null =
+    typeof ccObj["id"] === "number"
+      ? {
+          id: ccObj["id"] as number,
+          kind: typeof ccObj["kind"] === "string" ? (ccObj["kind"] as string) : "",
+          subjName: typeof ccObj["subjName"] === "string" ? (ccObj["subjName"] as string) : "",
+          title: typeof ccObj["title"] === "string" ? (ccObj["title"] as string).slice(0, 200) : "",
+        }
+      : null;
+  const change = await tryChangeIntent(message, {
+    today: day,
+    currentCard,
+    history,
+    exec: (action, aargs) => dispatchAction(ctx.store, ctx.visitorId, action, aargs as Args),
+  });
+  if (change.handled) {
+    return { reply: change.reply, question: null, webSources: [], changed: change.changed };
+  }
+
   // No LLM key: notes-only, always (and question generation from
   // templates). Never call a provider without a key.
   if (!llmConfigured()) {
     const out = notesOnlyReply(mode, ev);
-    return { reply: out.reply, question: out.question, webSources: [] };
+    return { reply: out.reply, question: out.question, webSources: [], changed: false };
   }
 
   // With a key: web search only in answer mode, only when the user
@@ -1756,9 +1841,13 @@ handlers["agentChat"] = async (ctx, args) => {
     .map((h) => `${h.role === "u" ? "User" : "Assistant"}: ${h.text}`)
     .join("\n");
   const system =
-    "You are the AI assistant inside the user's ESE Civil flashcards app. You do exactly two jobs and nothing else: " +
-    "(1) answer doubts and explain topics, and (2) generate new practice questions from the user's notes. " +
-    "You never navigate the app, never start study sets, and never report on the user's plan, progress, marks or schedule — if asked for any of that, say briefly that you only answer doubts and generate questions.\n\n" +
+    "You are the AI assistant inside the user's ESE Civil flashcards app. You do three jobs and nothing else: " +
+    "(1) answer doubts and explain topics, (2) generate new practice questions from the user's notes, and " +
+    "(3) make changes the user asks for, through the make_site_change tool — theme, design, palette, colour scheme, fluid colours, planner view, daily subjects, web answers, breaks, marking a card, or re-tagging a card. " +
+    "You never navigate the app, never start study sets, and never report on the user's plan, progress, marks or schedule — if asked for any of that, say briefly that you only answer doubts, generate questions and make changes.\n\n" +
+    "For job (3): when the user's message asks for a change, call make_site_change with the right action and args instead of just describing it, and say plainly in your reply what you changed. " +
+    "If the user asks for something destructive — deleting an uploaded file, clearing the conversation, resetting progress or deleting cards — do NOT call the tool: ask them to confirm in words first (name the file or the thing), and only proceed when they confirm. " +
+    "For 'this card' requests, use the current card in the prompt context; if there is no current card, say you need them to open the card first and tap “Ask about this”.\n\n" +
     "Your sources, in order of trust:\n" +
     "- The NOTES EVIDENCE in the prompt — the user's own notes. This is the primary source: when it covers the topic, answer from it.\n" +
     (webLines.length > 0
@@ -1780,6 +1869,12 @@ handlers["agentChat"] = async (ctx, args) => {
 
   const prompt = [
     `MODE: ${mode}`,
+    `TODAY: ${day}`,
+    ...(currentCard
+      ? [
+          `CURRENT CARD (the card the user is looking at): id ${currentCard.id}, kind ${currentCard.kind || "?"}, subject ${currentCard.subjName || "?"}, title "${currentCard.title || ""}".`,
+        ]
+      : []),
     "",
     "NOTES EVIDENCE retrieved for this message (primary source):",
     evLines.join("\n"),
@@ -1793,6 +1888,54 @@ handlers["agentChat"] = async (ctx, args) => {
     "USER MESSAGE:",
     message,
   ].join("\n");
+
+  // Answer mode with a key: the model may also make changes through
+  // the tool. Tool calls execute here, on this visitor's state, and
+  // the reply says plainly what changed (changed: true, so the
+  // client refreshes the progress query). A tool call that fails
+  // validation throws — the whole request falls back to notes-only
+  // rather than half-applying a change, and the failure is visible
+  // in the reply instead of silent.
+  if (mode === "answer") {
+    try {
+      const model = await callLlmWithTools(system, prompt);
+      const executed: string[] = [];
+      for (const tc of model.toolCalls) {
+        if (tc.name !== "make_site_change") continue;
+        const action = tc.arguments["action"];
+        const aargs = tc.arguments["args"];
+        if (typeof action !== "string" || !(CHANGE_TOOL_ACTIONS as readonly string[]).includes(action)) continue;
+        if (!aargs || typeof aargs !== "object") continue;
+        // Fill in day/card context the model omitted.
+        const filled: Record<string, unknown> = { ...(aargs as Record<string, unknown>) };
+        if ((action === "setMark" || action === "markTheoryRead" || action === "setDailySubjects") && typeof filled["day"] !== "string") {
+          filled["day"] = day;
+        }
+        if ((action === "setMark" || action === "setCardTag" || action === "markTheoryRead") && typeof filled["cardId"] !== "number" && currentCard) {
+          filled["cardId"] = currentCard.id;
+        }
+        if (action === "setMark" && typeof filled["isTheory"] !== "boolean" && currentCard) {
+          filled["isTheory"] = currentCard.kind === "theory";
+        }
+        await dispatchAction(ctx.store, ctx.visitorId, action, filled as Args);
+        executed.push(describeChange(action, filled));
+      }
+      if (executed.length) {
+        const doneLine = `Done — ${executed.join(" ")}`;
+        const reply = model.reply.trim() ? `${model.reply.trim()}\n\n${doneLine}` : doneLine;
+        return { reply: reply.slice(0, 6000), question: null, webSources, changed: true };
+      }
+      return { reply: model.reply.trim().slice(0, 6000), question: null, webSources, changed: false };
+    } catch {
+      const out = notesOnlyReply(mode, ev);
+      return {
+        reply: `The language model could not be reached just now, so here is the notes-only answer instead.\n\n${out.reply}`,
+        question: out.question,
+        webSources,
+        changed: false,
+      };
+    }
+  }
 
   try {
     const model = await callLlm(system, prompt);
@@ -1823,7 +1966,7 @@ handlers["agentChat"] = async (ctx, args) => {
         };
       }
     }
-    return { reply, question, webSources };
+    return { reply, question, webSources, changed: false };
   } catch {
     // The model call failed — fall back to notes-only rather than
     // failing the doubt, and say so.
@@ -1832,6 +1975,7 @@ handlers["agentChat"] = async (ctx, args) => {
       reply: `The language model could not be reached just now, so here is the notes-only answer instead.\n\n${out.reply}`,
       question: out.question,
       webSources,
+      changed: false,
     };
   }
 };

@@ -23,6 +23,7 @@ import { figuresHTML, keyDataHTML, questionFigureHTML } from "../lib/cardSection
 import { notesHTML } from "../lib/fullnotes";
 import { computePlanModel, ROTATION } from "../lib/dayplan";
 import { netAccuracyOr0, NET_ACCURACY_FLOOR, type ClassicSchemePref, type DesignPref, type Mark, type PalettePref, type ProgressApi, type SessionState } from "../lib/progress";
+import type { CurrentCardContext } from "../lib/agent";
 import { CountUp, Html, REDUCED_MOTION, fmtTime } from "../lib/ui";
 import { DashboardNav } from "./DashboardBar";
 
@@ -49,7 +50,7 @@ interface StudyProps {
   /** Core deck plus the user's uploaded cards (uploaded ids are 100000+). */
   cards: Card[];
   onCover: () => void;
-  onAsk: (prefill: string) => void;
+  onAsk: (prefill: string, card?: CurrentCardContext) => void;
   onUpload: () => void;
   onSeen: (cardId: number) => void;
   onResetSession: () => void;
@@ -732,6 +733,12 @@ export function Study(props: StudyProps) {
         : splitSubtopic(card.theory).label || card.subjName
     : "";
 
+  // The card in front of the user, for the assistant's "this card"
+  // changes — sent when the panel is opened from here.
+  const currentCardCtx: CurrentCardContext | undefined = card
+    ? { id: card.id, kind: card.kind, subjName: card.subjName, title: askTopic }
+    : undefined;
+
   // ---- self-tagging (question cards): the deck's automatic subject
   // classification filed a share of questions under the wrong subject,
   // so the user can re-file a question themselves. The override lives
@@ -759,7 +766,7 @@ export function Study(props: StudyProps) {
           items={[
             { key: "cover", label: "Overview", onClick: props.onCover },
             { key: "study", label: "Study", active: true },
-            { key: "ask", label: "Ask AI", onClick: () => props.onAsk("") },
+            { key: "ask", label: "Ask AI", onClick: () => props.onAsk("", currentCardCtx) },
           ]}
         />
       )}
@@ -1243,7 +1250,7 @@ export function Study(props: StudyProps) {
                   </section>
                 )}
 
-                <button className="askbtn" type="button" onClick={() => props.onAsk(askTopic)}>
+                <button className="askbtn" type="button" onClick={() => props.onAsk(askTopic, currentCardCtx)}>
                   <span className="q" aria-hidden="true">?</span>
                   <span>Ask about this — {askTopic}</span>
                 </button>

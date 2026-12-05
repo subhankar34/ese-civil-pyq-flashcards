@@ -266,8 +266,15 @@ function MeTestCard({
 
   const modes: { key: Mode; label: string }[] = [
     { key: "full", label: "Full test" },
-    { key: "wrong", label: "Wrong only" },
-    { key: "wrong_skipped", label: "Wrong + skipped" },
+    // Wrong only / Wrong + skipped appear only after this visitor
+    // has submitted an attempt for this test — their counts come
+    // from that attempt, never from the original portal attempt.
+    ...(test.hasSubmittedAttempt
+      ? [
+          { key: "wrong", label: "Wrong only" } as { key: Mode; label: string },
+          { key: "wrong_skipped", label: "Wrong + skipped" } as { key: Mode; label: string },
+        ]
+      : []),
   ];
 
   return (
@@ -326,26 +333,36 @@ function MeTestCard({
             >
               Choose re-attempt set
             </p>
-            <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label={`Re-attempt set for ${test.title}`}>
-              {modes.map((m) => (
+            <div className={`mt-2 grid gap-2 ${modes.length === 1 ? "grid-cols-1" : "grid-cols-3"}`} role="radiogroup" aria-label={`Re-attempt set for ${test.title}`}>
+              {modes.map((m) => {
+                const count = modeCount(test, m.key);
+                // A re-attempt set with no questions in it (you got
+                // them all right last time) stays visible but disabled.
+                const empty = m.key !== "full" && count === 0;
+                return (
                 <button
                   key={m.key}
                   type="button"
                   role="radio"
                   aria-checked={mode === m.key}
+                  disabled={empty}
+                  title={empty ? "Nothing here — you got them all right in your last attempt" : undefined}
                   onClick={() => setMode(m.key)}
                   className={`rounded-2xl border-[1.5px] px-2.5 py-2.5 text-left ${
-                    mode === m.key
-                      ? "border-[var(--ink)] bg-[var(--lavsoft)]"
-                      : "border-[rgba(var(--ink-rgb),0.18)] bg-[var(--card)]"
+                    empty
+                      ? "cursor-not-allowed border-[rgba(var(--ink-rgb),0.18)] bg-[var(--card)] opacity-50"
+                      : mode === m.key
+                        ? "border-[var(--ink)] bg-[var(--lavsoft)]"
+                        : "border-[rgba(var(--ink-rgb),0.18)] bg-[var(--card)]"
                   }`}
                 >
                   <span className="block text-sm font-semibold leading-tight">{m.label}</span>
                   <span className="mt-1 block text-[11px] text-[var(--ink-dim)]" style={{ fontFamily: "var(--mono)" }}>
-                    {modeCount(test, m.key)} Q · {modeDuration(test, m.key)} min
+                    {count} Q · {modeDuration(test, m.key)} min
                   </span>
                 </button>
-              ))}
+                );
+              })}
             </div>
             <button
               type="button"
