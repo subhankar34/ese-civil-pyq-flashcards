@@ -3335,15 +3335,15 @@
    "subjName": "Strength of Materials",
    "year": 2017,
    "q": 60,
-   "stem": "An ocean liner,240m long and 24m wide, dis places 654Mn of sea-water",
+   "stem": "An ocean liner, 240 m long and 24 m wide, displaces 654 MN of sea-water (ρ = 1025 kgf/m³). The second moment of inertia of the water plane about its fore-aft axis is 2/3 of that of the circumscribing rectangle. The position of the centre of buoyancy is 2·30 m below the centre of gravity. How high is the metacentre above the centre of buoyancy (to the nearest cm)?",
    "theory": "Subtopic: SOM - Shear stress, centroid/MI & combined stress - Shear stress: tau = V.Q/(I.b); it is maximum at the neutral axis and zero at the extreme fibres for a beam. tau_max/tau_avg is 3/2 for a rectangle/square and 4/3 for a circle; for a triangle tau_max/tau_avg is 3/2 and tau at the neutral axis is 4/3 of the average. (Notes: 02 SOM, Sec. 12 Shearing stress) Centroid and moment of inertia: I for a rectangle about its centroidal axis is b.d^3/12; parallel axis theorem I = I_c + A.h^2. (Notes: 02 SOM, Sec. 9 Centroid and MI of plane area) Combined stress: direct + bending stress sigma = P/A +/- M.y/I; no tension at the base requires eccentricity e <= b/6 (middle-third rule) - for a masonry chimney of base width b, that limits the height for a given wind pressure. (Notes: 02 SOM, Sec. 11 Bending stress; Sec. 2 Simple stress and strains) [Notes: Sec. 9 Centroid and MI of plane area, Sec. 11 Bending stress, Sec. 12 Shearing stress]",
    "back": "Answer: B - Metacentric radius BM = I/V = 2.83 m. GM = BM - BG = 2.83 - 2.3 = 0.53 m = 53 cm. [key status not stated in v3 - web-sourced; source: Testbook]",
    "ans": "B",
    "options": [
-    "49cm",
-    "53cm",
-    "58cm (d) 65cm",
-    "= 1025 kgf/m3).The second moment of inertia of the water plane about its fore-aft 23 axis is of that of the circumscribing rectangle. The position of the centre of buoyancy is 2·30 m below the centre of gravity. How high is the metacentre above the centre of buoyancy (to the nearest cm)?"
+    "49 cm",
+    "53 cm",
+    "58 cm",
+    "65 cm"
    ]
   },
   {
@@ -10278,15 +10278,15 @@
    "subjName": "Fluid Mechanics",
    "year": 2017,
    "q": 107,
-   "stem": "Two reservoirs maintain a constant difference of water levels of11·25 m and are connected by",
+   "stem": "Two reservoirs maintain a constant difference of water levels of 11·25 m and are connected by a 10 cm diameter pipeline of 294·3 m length. The total of all head losses, by friction, valve losses, bend losses, inlet and exit losses, and velocity head can be taken as 98·1 v²/2g (in m) where v is the flow velocity through the pipe (in m/sec). Assuming that the valve at the downstream end is suddenly opened so that there is no pressure wave, what will be the time taken for the velocity of flow in the pipe to attain 95% of the steady terminal velocity? Take 1/9·81 = 0·102.",
    "theory": "Subtopic: Flow through pipes, viscous flow and boundary layer - Darcy-Weisbach head loss: h_f = f*L*V^2/(2*g*d) (notes use f as the friction factor; some sources use 4f - check the definition in the question). Minor losses: sudden enlargement loss = (V1-V2)^2/(2g); exit loss = V^2/(2g). (Notes: 7. Flow through Pipes, a) and b)) Hydraulic gradient line HGL = pressure head + datum head; total energy line TEL = HGL + velocity head. In a pipe of uniform diameter HGL and TEL are parallel and fall in the direction of flow by h_f. (Notes: 7. c) Hydraulic gradient and total energy) Hardy-Cross method for pipe networks: assume a trial discharge distribution that satisfies continuity at every junction, then correct each loop by delta Q = -sum(h_f)/sum(|n*h_f/Q|) until the head loss round a loop is zero. (Notes: 7. g) Hardy cross method) [Notes: 7. Flow through Pipes, 8. Viscous Flow, 9. Turbulent flow, 10. Boundary layer]",
    "back": "Answer: D - Apply the unsteady Bernoulli equation between the two reservoir surfaces and integrate over the pipe (the velocity inside the reservoirs is negligible, so the acceleration head is taken over the pipe length L = 294.3 m only): (L/g)(dV/dt) = H - 5V^2, with H = 11.25 m. At the steady state dV/dt = 0, so 5V_max^2 = 11.25 and V_max = 1.5 m/s. Separating the variables, dt = (L/(5g)) x dV/(2.25 - V^2); integrating from V = 0 gives t = 2 ln((1.5 + V)/(1.5 - V)), i.e. V = V_max (1 - e^(-t/2))/(1 + e^(-t/2)). Setting V = 0.95 V_max gives e^(T/2) = 1.95/0.05 = 39, so T = 2 ln 39 = 7.32 s. [key status not stated in v3 - web-sourced; source: ACE Engineering Academy (Set A solutions PDF)]",
    "ans": "D",
    "options": [
-    "10cm diameter pipeline of 294·3m length. The total of all head losses, by friction, valve losses, bend losses, inlet and exit losses, and velocity head can be taken as 98·1v²/2g(in m) where v is the flow velocity through the pipe (in m/sec). Assuming that the valve at the downstream end is suddenly opened so that there is no pressure wave, what will be the time taken for the velocity of flow in the pipe to attain 95% of the steady 1 terminal velocity?Take =0·102. 9.81 (a) 2·25 log。 19",
-    "2 log。 19",
-    "2.25 loge39",
-    "2 loge39"
+    "2·25 logₑ 19",
+    "2 logₑ 19",
+    "2·25 logₑ 39",
+    "2 logₑ 39"
    ]
   },
   {
@@ -12654,15 +12654,15 @@
    "subjName": "Hydrology",
    "year": 2026,
    "q": 130,
-   "stem": "A storm with 12.0 cm precipitation produced a direct runoff of 6.8 cm. The time distribution of the storm is given in the following Table. What is the p-index? (Take duration of excess rainfall as 8 hrs) Time from Incremental rainfall in start(hr) each hour",
+   "stem": "A storm with 12·0 cm precipitation produced a direct runoff of 6·8 cm. The time distribution of the storm is given in the following Table. What is the φ-index? (Take duration of excess rainfall as 8 hrs) Table — Time from start (hr): 1, 2, 3, 4, 5, 6, 7, 8. Incremental rainfall in each hour (cm): 0·56, 0·95, 1·90, 2·80, 2·00, 1·80, 1·20, 0·61.",
    "theory": "Subtopic: Losses from precipitation - evaporation, infiltration and phi-index - Phi-index: phi = (P - R)/t_e, where P is total precipitation, R runoff and t_e the duration of excess rainfall; rainfall intensities below phi are excluded and the index is found by trial when the excess duration is not given. (Notes: 3. Losses or abstractions from precipitation; PYQ 2017 Q74, 2018 Q83, 2026 Q130) Horton's infiltration equation: f = f_c + (f0 - f_c)*e^(-k*t), where f0 is initial, f_c final infiltration capacity and k the decay constant; total infiltration depth is the integral of f over time. (Notes: 3. Losses or abstractions from precipitation; PYQ 2018 Q76) Infiltration rates (notes' matching): forested loam 100-200 mm/h, loam pasture 10-70 mm/h, sand 3-15 mm/h, bare clay 0-4 mm/h. (Notes: 3. Losses or abstractions from precipitation; PYQ 2024 Q40) [Notes: 3. Losses or abstractions from precipitation]",
    "back": "Answer: D - Duration of rainfall t = 8 hrs and duration of excess rainfall t_e = 8 hrs; since t = t_e, the whole precipitation is effective rainfall. phi-index = (P - R)/t_e = (12.0 - 6.8)/8 = 0.65 cm/hr. [official key NOT verified - web-sourced; source: ACE Engineering Academy - ESE 2026 Prelims Civil Paper-II Set D detailed solutions (mapped to Set A by question-text match)]",
    "ans": "D",
    "options": [
-    "0.55cm/hr",
-    "0.31cm/hr (c) 0.46 cm/hr",
-    "1 0.56 2 0.95 3 1.90 4 2.80 5 2.00 6 1.80 7 1.20 8 0.61",
-    "0.65 cm/hr"
+    "0·55 cm/hr",
+    "0·31 cm/hr",
+    "0·46 cm/hr",
+    "0·65 cm/hr"
    ]
   },
   {
@@ -13878,15 +13878,15 @@
    "subjName": "Environmental Engineering",
    "year": 2017,
    "q": 85,
-   "stem": "The beam carries uniformly distributed load of 70 kn over the left hand portion AC only. Which the above statements are correct?",
+   "stem": "A good disinfectant 1. Should be persistent enough to prevent regrowth of organisms in the distribution system. 2. Must be toxic to micro-organisms at concentrations well above the toxic thresholds of humans and higher animals. 3. Should have a fast rate of kill of micro-organisms. Select the correct answer using the codes given below:",
    "theory": "Subtopic: Water treatment - coagulation, sedimentation, filtration and disinfection - Purification sequence for public supplies: screening, plain sedimentation, sedimentation aided with coagulation, filtration, disinfection, aeration, softening, and miscellaneous treatment (fluoridation, recarbonation, liming). (Notes: 4. Treatment of water; PYQ 2022 Q141) Alum [Al2(SO4)3.18H2O] is the universal coagulant; it works in the slightly alkaline range pH 6.5-8.5, needs alkalinity, and imparts non-carbonate hardness. At higher temperature water viscosity falls, so flocs settle better. (Notes: 4. Treatment of water; PYQ 2019 Q150) Coagulant aids are used when temperature is low, flocs are small, or to reduce coagulant dose and sludge; finely divided clay, bentonite and powdered activated carbon are common aids. Activated carbon removes taste, colour, odour, phenols and organic matter and reduces chlorine demand. (Notes: 4. Treatment of water; PYQ 2017 Q83, 2021 Q36) [Notes: 4. Treatment of water]",
    "back": "Answer: C - A good disinfectant should only destroy organisms and should be absolutely safe to humans. Therefore dose should be less than the toxic threshold of humans. Statement 1 and 3 are correct and statement 2 is incorrect. [key status not stated in v3 - web-sourced; source: ACE Engineering Academy (Set A solutions PDF)]",
    "ans": "C",
    "options": [
-    "1, 2 and 3 only",
-    "1, 3 and 5 only",
-    "2, 3 and 4 only",
-    "2,4and 5 only 85. A good disinfectant 1. Should be persistent enough to prevent regrowth of organisms in the distribution system. 2. Must be toxic to micro-organisms at concentrations well above the toxic thresholds of humans and higher animals. Should have a fast rate of kill of micro-organisms. Select the correct answer using the codes given below: (a) 1,2and3 (b) 1 and 2 only (c) 1 and 3only (d) 2and 3only"
+    "1, 2 and 3",
+    "1 and 2 only",
+    "1 and 3 only",
+    "2 and 3 only"
    ]
   },
   {
@@ -15844,15 +15844,15 @@
    "subjName": "Soil Mechanics & Foundations",
    "year": 2018,
    "q": 109,
-   "stem": "A soil yielded a maximum dry unit weight of 18 kN/m3 at a moisture content of 16% during a Standard Proctor Test. What is the degree of saturation of the soil if its specific gravity is 2.65?",
+   "stem": "A soil yielded a maximum dry unit weight of 18 kN/m³ at a moisture content of 16% during a Standard Proctor Test. What is the degree of saturation of the soil if its specific gravity is 2·65?",
    "theory": "Subtopic: Soil - Consolidation and Compaction - Consolidation vs compaction (Notes Sec. 7a, Sec. 8a): consolidation is the decrease in volume of a saturated soil under a long-term static load by expulsion of pore water; compaction is artificial rearrangement of particles by mechanical means to decrease porosity and increase dry density. Compression index (Notes Sec. 7b): Cc is the slope of the e vs log effective stress curve; for undisturbed clay of medium sensitivity, Skempton's relation Cc = 0.009 (LL - 10). Overconsolidation (Notes Sec. 7b): OCR = maximum past effective stress / present effective stress; OCR > 1 overconsolidated, = 1 normally consolidated, < 1 underconsolidated; preconsolidation pressure is found by Casagrande's method on the e-log sigma curve. [Notes: 7. Compressibility and Consolidation, 8. Compaction]",
    "back": "Answer: B - gamma_d = 18 kN/m3, w = 0.16 and G_s = 2.65. From gamma_d = G_s gamma_w/(1 + e): 18 = (2.65 x 9.81)/(1 + e), so 1 + e = 1.444 and e = 0.444. From Se = wG_s: S = (0.16 x 2.65)/0.444 = 0.9547, i.e. s = 95.5%. [key status not stated in v3 - web-sourced; source: IES Master - Explanation of Civil Engg. Prelims Paper-II (ESE-2018), Set B (via Education Observer forum)]",
    "ans": "B",
    "options": [
-    "Standard Proctor Test. What is the degree of saturation of the soil if its specific gravity is 2·65",
-    "(a)98-42% (b) 95.50%",
-    "84-32%",
-    "75.71%"
+    "98·42%",
+    "95·50%",
+    "84·32%",
+    "75·71%"
    ]
   },
   {
@@ -21254,15 +21254,15 @@
    "subjName": "Unclassified",
    "year": 2018,
    "q": 33,
-   "stem": "Buckling of the compression flange of a girder, without transverse stiffeners, can be avoided if (with standard not at ions)",
+   "stem": "Buckling of the compression flange of a girder, without transverse stiffeners, can be avoided if (with standard notations)",
    "theory": "Buckling of the compression flange of a girder without transverse stiffeners is avoided by limiting the web depth-to-thickness ratio d/tw, as specified in IS 800:2007; the limit depends on whether transverse stiffeners are provided and on the clear distance between them, c, and on fy of the compression flange. The explanation quotes the IS 800 limits (involving 345/fyf). [04_Steel_M Sec.9 Plate Girders]",
    "back": "Answer: A - To avoid buckling of the compression flange, IS 800:2007 specifies the following web thickness requirements: (I) when transverse stiffeners are not provided, d/t_w <= 345 eps^2; (II) when only transverse stiffeners are provided, (i) d/t_w <= 345 eps for c <= 1.5d and (ii) d/t_w <= 345 eps_f for c > 1.5d. Here d = depth of the web, t_w = thickness of the web, eps = sqrt(250/f_y), f_yf = yield stress of the compression flange and c = clear distance between transverse stiffeners. [key status not stated in v3 - web-sourced; source: IES Master - Explanation of Civil Engg. Prelims Paper-II (ESE-2018), Set B (via Education Observer forum)]",
    "ans": "A",
    "options": [
-    "—≤345 e² tw p ≤270 e²",
-    "tw d ≤270Ew",
-    "tw",
-    "(d) ≤250Ew tw"
+    "d/tw ≤ 345 εf²",
+    "d/tw ≤ 270 εf²",
+    "d/tw ≤ 270 εw",
+    "d/tw ≤ 250 εw"
    ]
   },
   {
@@ -21272,15 +21272,15 @@
    "subjName": "Unclassified",
    "year": 2018,
    "q": 37,
-   "stem": "The permissible bending compressive strength for M 25 grade of concrete is 8.5 N/mm2. Its short-term and long-term modular ratios are, nearly",
+   "stem": "The permissible bending compressive strength for M 25 grade of concrete is 8·5 N/mm². Its short-term and long-term modular ratios are, nearly",
    "theory": "Short-term modular ratio is Es/Ec with Ec = 5000*sqrt(fck); for M25 this is about 8. Long-term modular ratio includes creep (280/(3*cbc) in the explanation, with cbc = 8.5 N/mm^2 for M25), giving about 11. Trap: the long-term ratio is larger because creep reduces the effective concrete modulus. [05_RCC_M Sec.1 Material]",
    "back": "Answer: A - Short-term modular ratio = E_s/E_c = (2 x 10^5)/(5000 sqrt(f_ck)) = (2 x 10^5)/(5000 sqrt(25)) = (2 x 10^5)/25000 = 8. Long-term modular ratio (including the effect of creep) = 280/(3 sigma_cbc), with sigma_cbc = 8.5 N/mm2 for M25: 280/(3 x 8.5) = 10.98, about 11. [key status not stated in v3 - web-sourced; source: IES Master - Explanation of Civil Engg. Prelims Paper-II (ESE-2018), Set B (via Education Observer forum)]",
    "ans": "A",
    "options": [
-    "25 grade of concrete is 8.5N/mm2. Its short-term and long-term modular ratios are, nearly (a) 8and11",
+    "8 and 11",
     "8 and 8",
     "11 and 11",
-    "1land6"
+    "11 and 6"
    ]
   },
   {
